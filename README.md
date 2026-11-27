@@ -13,9 +13,7 @@ A multiplayer quiz app for group play sessions. Supports multiple question types
 
 ## Local development
 
-### Without GCS credentials
-
-The server falls back to local JSON files in `./data/` when no bucket is configured:
+Question and session data lives in `./data/` and is tracked in git. No GCS credentials needed to run locally.
 
 ```bash
 npm install
@@ -23,27 +21,18 @@ node server.js
 # → http://localhost:8080
 ```
 
-Data is read from and written to `./data/*.json`. The directory is created automatically on first write.
+Reads and writes go to `./data/questions.json` and `./data/sessions.json`. Edit questions, design sessions, and commit the changes — the JSON files are the source of truth.
 
-**Seed from production** (optional, requires `gsutil`):
-```bash
-mkdir -p data
-gsutil cp "gs://unich-data/*.json" data/
-```
+### With live GCS access (optional)
 
-**Sync local changes back to GCS** before deploying:
-```bash
-gsutil cp data/*.json gs://unich-data/
-```
-
-### With GCS credentials
+If you want to point directly at the production bucket instead:
 
 ```bash
 gcloud auth application-default login
 BUCKET=unich-data node server.js
 ```
 
-This hits the same bucket as production — reads and writes are live.
+Reads and writes go straight to GCS — changes are immediately live in production.
 
 ### Environment variables
 
@@ -58,17 +47,16 @@ This hits the same bucket as production — reads and writes are live.
 
 ## Deploy
 
-```bash
-# Build and push image
-gcloud builds submit \
-  --tag europe-west1-docker.pkg.dev/unich-quiz/cloud-run-source-deploy/unich:latest \
-  --project=unich-quiz --quiet
+Use the deploy script — it syncs `data/*.json` to GCS first, then builds and deploys:
 
-# Deploy to Cloud Run
-gcloud run deploy unich \
-  --image europe-west1-docker.pkg.dev/unich-quiz/cloud-run-source-deploy/unich:latest \
-  --region europe-west1 --project=unich-quiz --quiet
+```bash
+./deploy.sh
 ```
+
+What it does:
+1. `gsutil cp data/*.json gs://unich-data/` — uploads the committed JSON data
+2. Builds the Docker image via Cloud Build
+3. Deploys to Cloud Run
 
 Production URL: https://unich-1064694242317.europe-west1.run.app
 
