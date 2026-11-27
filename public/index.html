@@ -1,0 +1,1206 @@
+<title>UniCh · Quiz Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#0B0E24;--surf:#141830;--surf2:#1C2042;--surf3:#242858;--brd:#2A3060;--fg:#DDE2FF;--fgm:#8890C8;--fgd:#485080;--acc:#5585FF;--accd:#1E2E5A;--gld:#F0C050;--gldd:#2A2010;--grn:#3ECCAA;--grnd:#0C2820;--red:#F07070;--redd:#2A1010;--pur:#B088FF;--purd:#1E1030;--org:#F09050;--sans:'DM Sans',system-ui,sans-serif;--disp:'DM Serif Display',Georgia,serif;--mono:'JetBrains Mono',monospace;--r:10px;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}[hidden]{display:none!important}
+body{font-family:var(--sans);background:var(--bg);color:var(--fg);font-size:16px;line-height:1.6}
+.nav{position:sticky;top:0;z-index:100;background:var(--surf);border-bottom:1px solid var(--brd);display:flex;align-items:center;padding:0 max(16px,env(safe-area-inset-left,0px));overflow-x:auto}
+.nav-logo{font-family:var(--disp);font-size:17px;color:var(--gld);padding:12px 16px 12px 0;border-right:1px solid var(--brd);margin-right:6px;flex-shrink:0}
+.nav-tab{padding:14px 12px;font-size:13px;font-weight:500;color:var(--fgd);cursor:pointer;border:none;background:none;font-family:var(--sans);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.nav-tab:hover{color:var(--fgm)}.nav-tab.active{color:var(--fg);border-bottom-color:var(--gld)}
+.view{display:none}.view.active{display:block}
+#game-view.active{display:flex;flex-direction:column;min-height:calc(100vh - 49px)}
+/* game */
+.game-top{padding:10px max(20px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--brd);background:var(--surf)}
+.q-counter{font-size:12px;color:var(--fgd);font-family:var(--mono)}.q-counter strong{color:var(--fgm)}
+.pill{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:100px}
+.pill-cat{background:var(--accd);color:var(--acc)}.pill-pts{background:var(--gldd);color:var(--gld)}.pill-ph{background:var(--surf3);color:var(--fgd)}
+.sits-out{margin-left:auto;font-size:12px;font-weight:600;color:var(--red);background:var(--redd);padding:4px 12px;border-radius:100px;flex-shrink:0}
+.game-body{flex:1;padding:24px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 auto;width:100%}
+.q-type-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--fgd)}
+.q-stem{font-family:var(--disp);font-size:clamp(1.3rem,4.5vw,2.2rem);color:var(--fg);line-height:1.45;text-wrap:balance}
+.q-ctx{background:var(--surf2);border-left:3px solid var(--brd);padding:10px 14px;border-radius:0 var(--r) var(--r) 0;font-size:13px;color:var(--fgm);font-style:italic;line-height:1.65}
+.options{display:flex;flex-direction:column;gap:7px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2);font-size:15px;color:var(--fgm);transition:all .15s}
+.opt.correct{border-color:var(--grn);background:var(--grnd);color:var(--grn)}.opt.wrong{opacity:.45}
+.opt-k{width:22px;height:22px;border-radius:5px;background:var(--surf3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--fgm);flex-shrink:0;font-family:var(--mono)}
+.opt.correct .opt-k{background:var(--grn);color:var(--bg)}
+.tf-wrap{display:flex;gap:10px}.tf-btn{flex:1;padding:16px;border-radius:var(--r);border:1px solid var(--brd);background:var(--surf2);font-size:17px;font-weight:600;font-family:var(--sans);color:var(--fgm);text-align:center}
+.tf-btn.correct{border-color:var(--grn);background:var(--grnd);color:var(--grn)}.tf-btn.wrong{opacity:.4}
+.fill-text{font-size:15px;line-height:2.2;color:var(--fgm)}
+.blank{display:inline-block;min-width:90px;border-bottom:2px solid var(--acc);padding:0 5px;text-align:center;color:var(--accd);font-family:var(--mono);font-size:13px;vertical-align:bottom}
+.blank.revealed{color:var(--grn);border-bottom-color:var(--grn)}
+.match-grid{display:grid;grid-template-columns:1fr 20px 1fr;gap:6px;align-items:center}
+.match-l,.match-r{padding:8px 10px;border-radius:8px;border:1px solid var(--brd);background:var(--surf2);font-size:12.5px;color:var(--fgm)}
+.match-l{text-align:right}.match-arr{color:var(--fgd);text-align:center;font-size:14px}
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match-col{display:flex;flex-direction:column;gap:6px}
+.match-l.rev,.match-r.rev{border-color:var(--acc);color:var(--acc)}
+.seq-wrap{display:flex;flex-direction:column;gap:6px}
+.seq-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--brd);border-radius:8px;background:var(--surf2);font-size:13px;color:var(--fgm)}
+.seq-num{width:22px;height:22px;border-radius:50%;background:var(--surf3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;font-family:var(--mono);color:var(--fgd)}
+.seq-item.rev .seq-num{background:var(--acc);color:#fff}.seq-num.rev{background:var(--grn);color:#fff}.seq-num.wrong{background:var(--red);color:#fff}
+.seq-lbl{margin-left:auto;font-size:11px;font-weight:600;font-family:var(--mono);color:var(--acc);background:var(--accd);padding:2px 7px;border-radius:100px;flex-shrink:0}
+.quote-box{border-left:4px solid var(--gld);padding:16px 20px;background:var(--gldd);border-radius:0 var(--r) var(--r) 0;font-family:var(--disp);font-size:1.05rem;font-style:italic;color:var(--fg);line-height:1.65}
+.oo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oo-item{padding:14px;border-radius:var(--r);border:1px solid var(--brd);background:var(--surf2);font-size:14px;font-weight:500;color:var(--fgm);text-align:center}
+.oo-item.odd{border-color:var(--red);background:var(--redd);color:var(--red)}.oo-item.rest{border-color:var(--grn);background:var(--grnd);color:var(--grn)}
+.conn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}
+@media(max-width:500px){.conn-grid{grid-template-columns:repeat(3,1fr)}}
+.conn-item{padding:9px 6px;border-radius:8px;border:1px solid var(--brd);background:var(--surf2);font-size:12px;font-weight:500;text-align:center;color:var(--fgm)}
+.conn-item.g0{background:var(--gldd);color:var(--gld);border-color:var(--gld)}.conn-item.g1{background:var(--grnd);color:var(--grn);border-color:var(--grn)}.conn-item.g2{background:var(--purd);color:var(--pur);border-color:var(--pur)}.conn-item.g3{background:var(--redd);color:var(--red);border-color:var(--red)}.conn-item.g4{background:#1a1a2e;color:#60a0f0;border-color:#60a0f0}.conn-item.g5{background:#ffe8cc;color:#c65d00;border-color:#c65d00}.conn-item.g6{background:#ccf5f5;color:#007a7a;border-color:#007a7a}.conn-item.g7{background:#fce4f0;color:#c0186a;border-color:#c0186a}.conn-item.g8{background:#eaf0cc;color:#5a6a00;border-color:#5a6a00}
+.opt.selected{border-color:var(--acc);background:var(--accd);color:var(--acc)}.opt.selected .opt-k{background:var(--acc);color:var(--bg)}
+.tf-btn.selected{border-color:var(--acc);background:var(--accd);color:var(--acc)}
+.oo-item.selected{border-color:var(--acc);background:var(--accd);color:var(--acc)}
+.conn-item.sel{border-color:var(--acc);background:var(--accd);color:var(--acc)}
+.conn-fb{padding:8px 12px;border-radius:var(--r);font-size:13px;font-weight:600;text-align:center;margin-top:4px}
+.conn-fb.ok{background:var(--grnd);color:var(--grn)}.conn-fb.wrong{background:var(--redd);color:var(--red)}
+.submit-result{padding:10px 14px;border-radius:var(--r);font-size:14px;font-weight:700;text-align:center;margin-top:10px}
+.submit-result.ok{background:var(--grnd);color:var(--grn);border:1px solid var(--grn)}.submit-result.wrong{background:var(--redd);color:var(--red);border:1px solid var(--red)}
+.submit-btn{flex:1;padding:10px;min-height:44px;border-radius:8px;border:1.5px solid var(--acc);background:var(--accd);color:var(--acc);font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.submit-btn:hover:not(:disabled){background:var(--acc);color:#fff}.submit-btn:disabled{opacity:.35;cursor:not-allowed}
+.submit-btn.done{background:var(--grnd);color:var(--grn);border-color:var(--grn);pointer-events:none}.submit-btn.wrong-state{background:var(--redd);color:var(--red);border-color:var(--red);pointer-events:none}
+.conn-check-btn{padding:9px 18px;min-height:44px;border-radius:8px;border:1.5px solid var(--acc);background:var(--accd);color:var(--acc);font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.conn-check-btn:hover:not(:disabled){background:var(--acc);color:#fff}.conn-check-btn:disabled{opacity:.35;cursor:not-allowed}
+.media-ph{border:2px dashed var(--brd);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--fgd);background:var(--surf2);display:flex;flex-direction:column;align-items:center;gap:10px}
+.media-ph .micon{font-size:40px}.media-ph .mdesc{font-size:13px;font-style:italic;color:var(--fgm);max-width:340px;line-height:1.5}.media-ph .murl{font-family:var(--mono);font-size:11px;color:var(--acc);background:var(--accd);padding:4px 10px;border-radius:5px;word-break:break-all;max-width:100%}
+.audio-btn{padding:10px 24px;border-radius:100px;border:1.5px solid var(--acc);background:var(--accd);color:var(--acc);font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+.diagram-outer{position:relative;display:inline-block;max-width:100%}
+.diag-marker{position:absolute;transform:translate(-50%,-50%)}
+.diag-dot{width:22px;height:22px;border-radius:50%;background:var(--gld);border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--bg);font-family:var(--mono)}
+.diag-tag{position:absolute;left:26px;top:1px;background:var(--surf);border:1px solid var(--gld);border-radius:4px;padding:2px 8px;font-size:11px;color:var(--gld);white-space:nowrap;display:none;z-index:2}
+.diag-marker.rev .diag-tag{display:block}
+.calc-given{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.given-pill{background:var(--surf2);border:1px solid var(--brd);border-radius:6px;padding:4px 10px;font-family:var(--mono);font-size:12px;color:var(--fgm)}
+.calc-find{font-size:13px;color:var(--acc);margin-bottom:12px}
+.calc-work{background:var(--surf2);border-radius:var(--r);padding:12px 14px;font-family:var(--mono);font-size:12px;line-height:2;color:var(--fgm);display:none}
+.calc-work.rev{display:block}.cline{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cmark{font-size:10px;color:var(--grn);background:var(--grnd);padding:1px 5px;border-radius:3px;flex-shrink:0}
+.err-text{font-family:var(--mono);font-size:13px;line-height:1.9;color:var(--fgm);background:var(--surf2);padding:14px;border-radius:var(--r);white-space:pre-wrap}
+.err-bad{background:var(--redd);color:var(--red);border-radius:3px;padding:0 2px}.err-fix{background:var(--grnd);color:var(--grn);border-radius:3px;padding:0 2px;display:none}.err-fix.rev{display:inline}
+.toss-card{background:var(--surf2);border:1px solid var(--brd);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:12px}
+.toss-clue{font-family:var(--disp);font-size:15px;line-height:1.7;color:var(--fgm);padding-top:12px;border-top:1px solid var(--brd)}.toss-clue:first-child{padding-top:0;border-top:none}
+.bonus-wrap{display:flex;flex-direction:column;gap:14px}.bonus-q{border-left:3px solid var(--acc);padding-left:14px}
+.bonus-lbl{font-size:11px;font-weight:700;color:var(--acc);letter-spacing:.05em;margin-bottom:4px}.bonus-stem{font-size:14px;color:var(--fgm)}.bonus-ans{font-size:13px;color:var(--grn);font-weight:600;display:none;margin-top:4px}.bonus-ans.rev{display:block}.bonus-pts{font-size:11px;color:var(--fgd)}
+.analogy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--disp);font-size:1.15rem}
+.ana-word{color:var(--fg)}.ana-sep{color:var(--fgd);font-family:var(--sans);font-size:1.2rem}
+.ana-blank{border-bottom:2px solid var(--acc);min-width:80px;padding-bottom:2px;color:var(--accd);font-style:italic}.ana-blank.rev{color:var(--grn);border-bottom-color:var(--grn)}
+.lightning-wrap{display:flex;flex-direction:column;gap:7px}
+.lt-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--surf2);border:1px solid var(--brd);border-radius:8px}
+.lt-num{font-family:var(--mono);font-size:11px;color:var(--fgd);flex-shrink:0;padding-top:2px;width:18px}.lt-q{color:var(--fgm);font-size:13px;flex:1}.lt-a{color:var(--grn);font-weight:600;font-size:13px;display:none}.lt-a.rev{display:block}
+.ans-section{border-top:1px solid var(--brd);padding-top:16px;display:none}.ans-section.vis{display:block}
+.ans-lbl{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--grn);margin-bottom:6px}
+.ans-text{font-family:var(--disp);font-size:1.1rem;color:var(--fg);margin-bottom:8px}.ans-exp{font-size:13px;color:var(--fgd);line-height:1.65}
+.award-row{padding:12px max(20px,env(safe-area-inset-left,0px));background:var(--surf);border-top:1px solid var(--brd);display:none;flex-wrap:wrap;gap:8px;align-items:center}.award-row.vis{display:flex}
+.award-lbl{font-size:11px;color:var(--fgd);width:100%}
+.award-btn{display:flex;align-items:center;gap:6px;padding:7px 16px;border-radius:100px;border:1px solid var(--brd);background:var(--surf2);font-family:var(--sans);font-size:13px;font-weight:600;color:var(--fgm);cursor:pointer;transition:all .15s}
+.award-btn:hover{border-color:var(--gld);color:var(--gld);background:var(--gldd)}.award-btn.sitout{opacity:.3;pointer-events:none}.team-name-inp{font-size:12px;font-weight:600;padding:3px 7px;border:1px solid var(--brd);border-radius:var(--r);background:var(--bg);color:var(--fg);font-family:var(--sans);width:80px}
+.game-footer{padding:12px max(20px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;border-top:1px solid var(--brd);background:var(--surf)}
+.nav-btn{padding:10px 18px;min-height:44px;border-radius:8px;border:1px solid var(--brd);background:var(--surf2);color:var(--fgm);font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}
+.nav-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}.nav-btn:disabled{opacity:.3;cursor:not-allowed}
+.reveal-btn{flex:1;padding:10px;min-height:44px;border-radius:8px;border:none;background:var(--acc);color:#fff;font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.reveal-btn:hover{background:#6698FF}.reveal-btn.done{background:var(--surf3);color:var(--fgm);border:1px solid var(--brd)}
+/* PASSAPALABRA */
+.pp-circle{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0;justify-content:center;max-width:600px;margin:0 auto}
+.pp-tile{width:54px;height:54px;border-radius:50%;border:2px solid var(--brd);background:var(--surf2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;user-select:none}
+.pp-tile:hover:not(.pp-done){border-color:var(--acc);background:var(--accd);color:var(--acc)}
+.pp-tile.pp-done.correct{background:var(--grn);color:#fff;border-color:var(--grn);cursor:default}
+.pp-tile.pp-done.wrong{background:var(--red);color:#fff;border-color:var(--red);cursor:default}
+.pp-tile.skipped{border-color:var(--gld);color:var(--gld);background:var(--gldd)}
+/* ESCOLLIR TEMA */
+.et-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:8px 0}
+.et-tile{padding:20px 12px;border-radius:var(--r);border:2px solid var(--brd);background:var(--surf2);cursor:pointer;text-align:center;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.et-tile:hover:not(.et-done){border-color:var(--acc);background:var(--accd)}
+.et-tile.et-done{opacity:.35;cursor:not-allowed;filter:grayscale(1)}
+.et-tile-emoji{font-size:26px}
+.et-tile-name{font-size:12px;font-weight:600;color:var(--fgm);line-height:1.3}
+/* DEMO */
+#demo-view{display:flex;flex-direction:column;min-height:calc(100vh - 49px)}
+.demo-controls{padding:14px max(20px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.demo-title{font-family:var(--disp);font-size:1.1rem;color:var(--fg);flex:1}
+.demo-filter{font-family:var(--sans);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--brd);background:var(--surf2);color:var(--fgm);cursor:pointer;outline:none}
+.demo-filter:focus{border-color:var(--acc)}
+.demo-nav{display:flex;align-items:center;gap:12px;padding:10px max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--brd);background:var(--surf2);margin-top:12px}
+.demo-nav-btn{background:none;border:1px solid var(--brd);border-radius:8px;padding:5px 16px;color:var(--fg);font-family:var(--sans);font-size:14px;cursor:pointer;min-height:36px;flex-shrink:0;transition:all .15s}
+.demo-nav-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.demo-nav-btn:disabled{opacity:.3;cursor:default}
+.demo-nav-info{font-size:13px;color:var(--fgm);text-align:center;flex:1}
+.demo-actions{padding:14px max(20px,env(safe-area-inset-left,0px));display:flex;gap:8px;align-items:center;border-top:1px solid var(--brd);background:var(--surf)}
+/* ADD / EDITOR */
+#add-view{padding:20px max(20px,env(safe-area-inset-left,0px)) 48px;max-width:1100px;margin:0 auto}
+.sect-title{font-family:var(--disp);font-size:1.2rem;color:var(--fg);margin-bottom:4px}
+.sect-sub{font-size:13px;color:var(--fgd);margin-bottom:20px;max-width:540px;line-height:1.6}
+.fmt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.fmt-card{padding:12px 14px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf);cursor:pointer;transition:all .15s}
+.fmt-card:hover,.fmt-card.active{border-color:var(--acc);background:var(--accd)}
+.fmt-icon{font-size:18px;margin-bottom:4px}.fmt-name{font-size:13px;font-weight:600;color:var(--fg)}.fmt-cat{font-size:11px;color:var(--fgd);margin-top:2px}
+.editor-pane{display:none;gap:20px;align-items:flex-start}
+.editor-pane.vis{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:700px){.editor-pane.vis{grid-template-columns:1fr}}
+.editor-panel{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);overflow:hidden}
+.editor-panel.sticky{position:sticky;top:60px}
+.ep-head{padding:11px 16px;border-bottom:1px solid var(--brd);font-size:13px;font-weight:600;color:var(--fg);background:var(--surf2);display:flex;justify-content:space-between;align-items:center}
+.ep-scroll{padding:16px;display:flex;flex-direction:column;gap:11px;max-height:75vh;overflow-y:auto}
+/* form fields */
+.fg{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fgd)}
+.fi{width:100%;padding:10px 12px;background:var(--surf2);border:1px solid var(--brd);border-radius:7px;color:var(--fg);font-family:var(--sans);font-size:16px;outline:none}
+.fi:focus{border-color:var(--acc)}.fi::placeholder{color:var(--fgd)}
+textarea.fi{min-height:68px;resize:vertical;line-height:1.5}
+select.fi{cursor:pointer}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.fsec{border-top:1px solid var(--brd);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.fsec-lbl{font-size:11px;font-weight:700;color:var(--fgm);letter-spacing:.06em;text-transform:uppercase}
+.fradios{display:flex;gap:6px;flex-wrap:wrap}
+.frad{display:flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid var(--brd);border-radius:7px;background:var(--surf2);color:var(--fgm);font-size:13px;cursor:pointer}
+.frad input{accent-color:var(--acc);cursor:pointer}
+.fpair{display:grid;grid-template-columns:1fr 16px 1fr auto;gap:5px;align-items:center}
+.fpair-sep{color:var(--fgd);text-align:center;font-size:14px}
+.pair-del-btn{background:none;border:1px solid var(--brd);color:var(--fgm);border-radius:var(--r);padding:0 8px;cursor:pointer;font-size:13px;height:36px;flex-shrink:0}
+.pair-del-btn:hover{border-color:var(--err,#c0392b);color:var(--err,#c0392b)}
+.fhint{font-size:11px;color:var(--fgd);line-height:1.5;font-style:italic}
+.add-q-btn{width:100%;padding:11px;border-radius:8px;border:none;background:var(--acc);color:#fff;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer}
+.add-q-btn:hover{background:#6698FF}
+.add-result{font-size:12px;color:var(--fgd);padding:6px 0;text-align:center}
+.add-result.ok{color:var(--grn)}.add-result.err{color:var(--red)}
+.preview-empty{padding:40px 20px;text-align:center;color:var(--fgd);font-size:13px;line-height:1.7}
+/* session view */
+#session-view{padding:20px max(20px,env(safe-area-inset-left,0px)) 48px;max-width:900px;margin:0 auto}
+.sess-hd{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.sess-title{font-size:18px;font-weight:700;flex:1}
+.sess-status{font-size:12px;padding:3px 8px;border-radius:100px;border:1px solid var(--brd);color:var(--fgd)}
+.sess-status.pub{background:var(--grnd);color:var(--grn);border-color:transparent}
+.sess-list{display:flex;flex-direction:column;gap:4px}
+.sess-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2)}
+.sess-num{font-size:11px;color:var(--fgd);width:22px;text-align:right;flex-shrink:0}
+.sess-creator{font-size:11px;font-weight:600;padding:2px 7px;border-radius:100px;flex-shrink:0}
+.sess-type{font-size:11px;color:var(--fgm);flex-shrink:0;white-space:nowrap}.sess-topic{font-size:10px;padding:1px 6px;border-radius:100px;border:1px solid var(--brd);color:var(--fgd);flex-shrink:0;white-space:nowrap}.sess-topic.inferred{font-style:italic;opacity:.7}.sess-stem{font-size:12px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;color:var(--fg)}.sess-stem:hover{color:var(--acc)}.sess-expand{padding:12px 14px;border-top:1px solid var(--brd);background:var(--surf)}.sess-move-sel{font-size:11px;padding:2px 4px;border:1px solid var(--brd);border-radius:4px;background:var(--bg);color:var(--fgm);font-family:var(--sans);cursor:pointer;flex-shrink:0}
+.sess-stem{font-size:13px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sess-grp{font-size:11px;color:var(--acc);background:var(--accd);padding:2px 6px;border-radius:100px;flex-shrink:0}
+.sess-item{border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2);overflow:hidden;margin-bottom:4px}
+.sess-item.grp{border-left-width:3px}
+.sess-item-row{display:flex;align-items:center;gap:8px;padding:7px 10px}
+.sess-item-row+.sess-item-row{border-top:1px solid var(--brd)}
+.sess-move-btns{display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.sess-move-btn{background:none;border:1px solid var(--brd);border-radius:3px;color:var(--fgm);cursor:pointer;font-size:9px;padding:1px 5px;line-height:1.3}
+.sess-move-btn:disabled{opacity:.3;cursor:default}
+.sess-pts{width:42px;font-size:12px;padding:3px 5px;border:1px solid var(--brd);border-radius:4px;background:var(--bg);color:var(--fg);text-align:center;font-family:var(--mono)}
+/* demo reorder */
+.reorder-list{padding:12px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1}
+.reorder-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2)}
+.reorder-btns{display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.reorder-btn{background:none;border:1px solid var(--brd);border-radius:4px;color:var(--fgm);cursor:pointer;font-size:10px;padding:1px 5px;line-height:1.4}
+.reorder-btn:disabled{opacity:.3;cursor:default}
+.reorder-type{font-size:11px;font-weight:600;color:var(--acc);flex-shrink:0;width:28px;text-align:center}
+.reorder-stem{font-size:13px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.reorder-grp-inp{width:60px;font-size:12px;padding:3px 6px;border:1px solid var(--brd);border-radius:var(--r);background:var(--bg);color:var(--fg);font-family:var(--sans)}
+.reorder-actions{padding:10px max(20px,env(safe-area-inset-left,0px));border-top:1px solid var(--brd);background:var(--surf);display:flex;gap:8px;align-items:center}
+/* score */
+#score-view{padding:24px max(20px,env(safe-area-inset-left,0px)) 48px;max-width:560px;margin:0 auto}
+.score-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.score-ttl{font-family:var(--disp);font-size:1.4rem;color:var(--fg)}
+.rst-btn{font-family:var(--sans);font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid var(--brd);background:var(--surf);color:var(--fgd);cursor:pointer}
+.rst-btn:hover{color:var(--red);border-color:var(--red)}
+.player-list{display:flex;flex-direction:column;gap:9px;margin-bottom:28px}
+.p-card{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surf);border:1px solid var(--brd);border-radius:var(--r)}
+.p-rank{font-size:16px;width:24px;text-align:center;flex-shrink:0;color:var(--fgd)}
+.p-rank.r1{color:var(--gld)}.p-rank.r2{color:var(--fg)}.p-rank.r3{color:var(--org)}
+.p-name{font-size:15px;font-weight:600;color:var(--fg);flex:1}
+.p-score{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--fg);min-width:48px;text-align:right}
+.p-ctrl{display:flex;gap:4px}
+.sc-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--brd);background:var(--surf2);color:var(--fgm);font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:var(--sans);line-height:1}
+.sc-btn:hover{border-color:var(--acc);color:var(--acc)}
+.setup-sec{border-top:1px solid var(--brd);padding-top:24px}
+.setup-lbl{font-size:14px;font-weight:600;color:var(--fgm);margin-bottom:12px}
+.p-inputs{display:flex;flex-direction:column;gap:7px;max-width:340px}
+.p-inp-row{display:flex;gap:8px;align-items:center}
+.p-inp-label{font-size:12px;color:var(--fgd);width:60px;flex-shrink:0}
+.p-inp{flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--brd);background:var(--surf2);color:var(--fg);font-family:var(--sans);font-size:13px;outline:none}
+.p-inp:focus{border-color:var(--acc)}.p-inp::placeholder{color:var(--fgd)}
+.set-btn{padding:9px 22px;border-radius:8px;border:none;background:var(--acc);color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;margin-top:8px;align-self:flex-start}
+/* user modal */
+.user-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.user-modal-box{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);padding:32px;max-width:400px;width:92%;text-align:center}
+.user-modal-title{font-family:var(--disp);font-size:1.5rem;color:var(--fg);margin-bottom:5px}
+.user-modal-sub{font-size:13px;color:var(--fgd);margin-bottom:22px}
+.user-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.user-btn{padding:12px 6px;border-radius:var(--r);border:1px solid var(--brd);background:var(--surf2);color:var(--fgm);font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.user-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accd)}
+/* nav user chip */
+.nav-user{margin-left:auto;font-size:12px;font-weight:600;color:var(--fgm);background:var(--surf2);border:1px solid var(--brd);padding:5px 12px;border-radius:100px;cursor:pointer;flex-shrink:0;white-space:nowrap;font-family:var(--sans)}
+.nav-user:hover{color:var(--acc);border-color:var(--acc)}
+/* play lock */
+.play-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:80px 20px;text-align:center}
+.play-lock-icon{font-size:52px}
+.play-lock-title{font-family:var(--disp);font-size:1.5rem;color:var(--fg)}
+.play-lock-sub{font-size:14px;color:var(--fgd);max-width:280px;line-height:1.6}
+/* my questions */
+.my-qs{margin-top:28px;border-top:1px solid var(--brd);padding-top:20px}
+.my-qs-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.my-qs-title{font-size:13px;font-weight:600;color:var(--fgm)}
+.my-q-row{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surf2);border:1px solid var(--brd);border-radius:8px;margin-bottom:6px}
+.my-q-type{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fgd);flex-shrink:0;width:100px}
+.my-q-topic{font-size:12px;color:var(--fgm);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-q-del{padding:4px 10px;border-radius:6px;border:1px solid var(--brd);background:none;color:var(--fgd);font-size:11px;font-family:var(--sans);cursor:pointer;flex-shrink:0}
+.my-q-del:hover{color:var(--red);border-color:var(--red)}
+@media(max-width:540px){
+  .nav-tab{padding:12px 9px}
+  .demo-grid{grid-template-columns:1fr}
+  .demo-foot{flex-wrap:wrap;gap:6px;align-items:flex-start}
+  .fr,.f3{grid-template-columns:1fr}
+  .my-q-type{width:70px}
+  .ep-scroll{max-height:none}
+  .fmt-grid{grid-template-columns:repeat(2,1fr)}
+  .user-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(min-width:1400px){
+  .q-stem{font-size:clamp(2rem,2.5vw,3rem)}
+  .game-body{max-width:960px;gap:24px}
+  .opt{font-size:1.1rem;padding:16px 20px}
+  .nav-tab{font-size:15px;padding:16px 18px}
+  .nav-logo{font-size:22px}
+  .reveal-btn,.nav-btn{font-size:16px;min-height:52px}
+}
+/* session panel in game */
+#sess-panel{flex:1;overflow-y:auto;padding:16px max(20px,env(safe-area-inset-left,0px)) 60px;display:none}
+#sess-panel.vis{display:block}
+.sc-card{border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2);padding:14px 16px;margin-bottom:10px;transition:border-color .15s}
+.sc-card.playable{cursor:pointer}
+.sc-card.playable:hover{border-color:var(--acc);background:var(--surf3)}
+.sc-card-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sc-card-name{font-size:15px;font-weight:600;flex:1}
+.sc-lock-btn{font-size:11px;padding:3px 10px;border-radius:100px;border:1px solid var(--brd);background:var(--surf3);color:var(--fgm);cursor:pointer;font-family:var(--sans)}
+.sc-lock-btn.open{background:var(--grnd);color:var(--grn);border-color:transparent}
+.sc-lock-btn.done{background:var(--gldd);color:var(--gld);border-color:transparent}
+.sc-meta{font-size:12px;color:var(--fgm);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sc-icons{font-size:15px;letter-spacing:2px}/* session builder */
+.sb-sess{border:1px solid var(--brd);border-radius:var(--r);background:var(--surf2);padding:12px 14px;margin-bottom:8px}
+.sb-sess-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.sb-sess-name-inp{flex:1;min-width:120px;font-size:13px;padding:4px 8px;border:1px solid var(--brd);border-radius:var(--r);background:var(--bg);color:var(--fg);font-family:var(--sans)}
+.sb-sess-count{font-size:12px;color:var(--fgd);flex-shrink:0}
+.sb-type-row{display:flex;flex-wrap:wrap;gap:4px;font-size:14px}
+</style>
+
+<div id="user-modal" class="user-modal">
+  <div class="user-modal-box">
+    <p class="user-modal-title">UniCh</p>
+    <p class="user-modal-sub">Qui ets?</p>
+    <div class="user-grid" id="user-grid"></div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-logo">UniCh</div>
+  <button class="nav-tab active" onclick="showView('game')">▶ Juga</button>
+  <button class="nav-tab" onclick="showView('demo')">◎ Demo</button>
+  <button class="nav-tab" onclick="showView('add')">+ Afegeix</button>
+  <button class="nav-tab" onclick="showView('session')">⇄ Sessió</button>
+  <button class="nav-user" id="nav-user" onclick="showUserPicker()">…</button>
+</nav>
+
+<!-- GAME VIEW -->
+<div id="game-view" class="view active">
+  <div id="sess-panel"></div>
+  <div class="game-top" id="game-top"></div>
+  <div class="game-body" id="game-body"></div>
+  <div class="game-footer">
+    <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">← Ant</button>
+    <button class="submit-btn" id="submit-btn" onclick="submitAnswer()" style="display:none">Envia resposta</button>
+    <button class="reveal-btn" id="reveal-btn" onclick="toggleReveal()">Revela la resposta</button>
+    <button class="nav-btn" id="next-btn" onclick="navigate(1)">Seg →</button>
+  </div>
+</div>
+
+<!-- DEMO VIEW -->
+<div id="demo-view" class="view">
+  <div class="demo-controls">
+    <span class="demo-title">Les meves preguntes</span>
+    <select class="demo-filter" id="demo-filter" onchange="renderDemo()">
+      <option value="all">Tots els tipus</option>
+    </select>
+    <button class="nav-btn" id="demo-reorder-toggle" onclick="toggleReorder()" style="margin-left:auto">⇅ Ordre</button>
+  </div>
+  <div id="demo-player">
+    <div class="demo-nav" id="demo-nav">
+      <button class="demo-nav-btn" id="demo-prev" onclick="demoStep(-1)">←</button>
+      <span class="demo-nav-info" id="demo-nav-info">—</span>
+      <button class="demo-nav-btn" id="demo-next" onclick="demoStep(1)">→</button>
+    </div>
+    <div class="game-body" id="demo-body" style="flex:1"></div>
+    <div class="demo-actions" id="demo-actions">
+      <button class="nav-btn" onclick="demoEdit()">Edita</button>
+      <button class="nav-btn" style="background:var(--err,#c0392b);color:#fff;border:none" onclick="demoDel()">Elimina</button>
+      <button class="submit-btn" id="demo-submit-btn" onclick="submitAnswer()" style="display:none">Envia resposta</button>
+      <button class="reveal-btn" id="demo-reveal-btn" onclick="demoToggleReveal()">Revela la resposta</button>
+    </div>
+  </div>
+  <div id="demo-reorder" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="reorder-list" id="reorder-list"></div>
+    <div class="reorder-actions">
+      <span id="reorder-status" style="font-size:12px;color:var(--fgm);flex:1"></span>
+      <button class="reveal-btn" onclick="saveAuthorOrder()">Desa ordre</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD VIEW -->
+<div id="add-view" class="view">
+  <p class="sect-title">Afegeix una pregunta</p>
+  <p class="sect-sub">Tria un format — el formulari i la previsualització apareixeran a sota.</p>
+  <div class="fmt-grid" id="fmt-grid"></div>
+  <div class="editor-pane" id="editor-pane">
+    <div class="editor-panel">
+      <div class="ep-head"><span id="form-title">Detalls de la pregunta</span></div>
+      <div class="ep-scroll" id="form-fields"></div>
+    </div>
+    <div class="editor-panel sticky">
+      <div class="ep-head">Previsualització <span style="font-size:11px;color:var(--fgd);font-weight:400;margin-left:6px">s'actualitza mentre escrius</span></div>
+      <div class="ep-scroll" id="preview-pane"><div class="preview-empty">Omple el formulari per veure la previsualització aquí.</div></div>
+    </div>
+  </div>
+  <div class="my-qs">
+    <div class="my-qs-hdr"><span class="my-qs-title">Les meves preguntes</span><span id="my-q-count" style="font-size:12px;color:var(--fgd)"></span></div>
+    <div id="my-q-list"></div>
+  </div>
+</div>
+
+<!-- SESSION VIEW -->
+<div id="session-view" class="view">
+  <div class="sess-hd">
+    <span class="sess-title">Sessions del joc</span>
+    <span class="sess-status" id="sess-status">No publicat</span>
+    <button class="nav-btn" id="sess-hide-btn" onclick="toggleSessHide()">👁 Amaga</button>
+    <button class="nav-btn" onclick="addNewSession()">✚ Nova sessió</button>
+    <button class="nav-btn" onclick="autoSplitSessions()">⊕ Auto-split</button>
+    <button class="reveal-btn" onclick="publishSessions()">▶ Publica sessions</button>
+  </div>
+  <div class="sess-list" id="sess-list"><p style="color:var(--fgd);font-size:14px">Clica "⊕ Auto-split" per dividir les preguntes en sessions automàticament.</p></div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const USERS=['Emilia','Jordina','Maria','Roc','Tere','Anna','Mikel','Pascal','Adrià','Uri','Mercè','Ramon'];
+
+const DEFAULTS=[{id:1,type:'mcq',creator:'Ana',topic:'Biology',difficulty:'medium',points:2,placeholder:true,stem:'Which molecule serves as the <em>universal energy currency</em> of the cell?',options:[{id:'A',t:'ADP'},{id:'B',t:'FADH₂'},{id:'C',t:'ATP'},{id:'D',t:'NAD⁺'}],correct:'C',answer:'ATP (adenosine triphosphate)',explanation:'ATP stores energy in its phosphate bonds; hydrolysis to ADP + Pᵢ releases ~7.3 kcal/mol.'},{id:2,type:'true_false',creator:'Bob',topic:'History',difficulty:'easy',points:1,placeholder:true,stem:'The Berlin Conference of 1884–85 was convened to regulate European colonisation and trade in Africa.',correct:true,answer:'True',explanation:'Organised by Bismarck, it divided Africa among European powers without African input.'},{id:3,type:'fill_blank',creator:'Carlos',topic:'Mathematics',difficulty:'medium',points:2,placeholder:true,stem:'The {1} states that every integer greater than 1 is either prime or can be written uniquely as a product of {2}.',blanks:[{pos:1,ans:'Fundamental Theorem of Arithmetic'},{pos:2,ans:'primes'}],answer:'Fundamental Theorem of Arithmetic · primes',explanation:'The uniqueness of prime factorisation is the cornerstone of number theory.'},{id:4,type:'toss_up',creator:'Diana',topic:'Science',difficulty:'hard',points:10,placeholder:true,stem:'Starter for ten:',clues:['This Polish-born physicist was refused admission to universities in her home country due to her gender.','She developed the theory of radioactivity and discovered two elements while working in Paris.','The first person to win Nobel Prizes in two different sciences — Physics in 1903 and Chemistry in 1911.'],answer:'Marie Curie',explanation:'She discovered polonium and radium and coined the term "radioactivity".'},{id:5,type:'bonus',creator:'Ana',topic:'Geography',difficulty:'medium',points:15,placeholder:true,stem:'Three questions on the world\'s longest mountain ranges:',questions:[{lbl:'(a)',stem:'Running ~7,000 km along the western coast of South America, name this the world\'s longest continental range.',ans:'The Andes',pts:5},{lbl:'(b)',stem:'Which Asian range contains the ten highest peaks on Earth, including Everest?',ans:'The Himalayas',pts:5},{lbl:'(c)',stem:'Name the mid-ocean range that stretches ~65,000 km along the floors of every major ocean.',ans:'The Mid-Ocean Ridge',pts:5}],answer:'(a) Andes · (b) Himalayas · (c) Mid-Ocean Ridge'},{id:6,type:'picture',creator:'Bob',topic:'Art History',difficulty:'medium',points:3,placeholder:true,stem:'Identify the painting and its artist:',image_desc:'[Large oil painting, woman emerging from a shell on a shoreline, surrounded by figures. Tempera on canvas, c.1484–86, Uffizi Gallery, Florence.]',image_url:null,answer:'The Birth of Venus — Sandro Botticelli (c.1484–86)',explanation:'Painted for the Medici family. Currently at the Uffizi Gallery, Florence.'},{id:7,type:'audio',creator:'Carlos',topic:'Classical Music',difficulty:'hard',points:3,placeholder:true,stem:'Name the composer and the piece:',audio_desc:'[Piano excerpt, ~25 s. Nocturne in a minor key, slow and expressive, ornate right-hand melody over an Alberti bass. Early Romantic period, c.1830–32.]',audio_url:null,answer:'Frédéric Chopin — Nocturne in E♭ major, Op. 9 No. 2',explanation:'One of Chopin\'s most recognised nocturnes, dedicated to Camille Pleyel.'},{id:8,type:'diagram',creator:'Diana',topic:'Biology',difficulty:'medium',points:4,placeholder:true,stem:'Label the four indicated parts of the animal cell:',image_desc:'Simplified animal cell cross-section',labels:[{id:'L1',pct:{x:50,y:50},ans:'Nucleus'},{id:'L2',pct:{x:75,y:38},ans:'Mitochondrion'},{id:'L3',pct:{x:28,y:68},ans:'Endoplasmic Reticulum'},{id:'L4',pct:{x:82,y:68},ans:'Golgi Apparatus'}],answer:'L1: Nucleus · L2: Mitochondrion · L3: Endoplasmic Reticulum · L4: Golgi Apparatus'},{id:9,type:'matching',creator:'Ana',topic:'Philosophy',difficulty:'medium',points:4,placeholder:true,stem:'Match each philosopher to their major work:',pairs:[{l:'Immanuel Kant',r:'Critique of Pure Reason'},{l:'Martin Heidegger',r:'Being and Time'},{l:'Ludwig Wittgenstein',r:'Philosophical Investigations'},{l:'Simone de Beauvoir',r:'The Second Sex'}],answer:'Kant→Critique of Pure Reason · Heidegger→Being and Time · Wittgenstein→Philosophical Investigations · de Beauvoir→The Second Sex'},{id:10,type:'ordering',creator:'Bob',topic:'History',difficulty:'medium',points:3,placeholder:true,stem:'Place these events of the French Revolution in chronological order (earliest first):',items_shuffled:[{id:'I3',t:'Execution of Robespierre (1794)'},{id:'I1',t:'Storming of the Bastille (1789)'},{id:'I4',t:'Napoleon\'s coup of 18 Brumaire (1799)'},{id:'I2',t:'Execution of Louis XVI (1793)'}],correct_order:['I1','I2','I3','I4'],answer:'Bastille (1789) → Louis XVI executed (1793) → Robespierre executed (1794) → Napoleon\'s coup (1799)'},{id:11,type:'analogy',creator:'Carlos',topic:'Biology',difficulty:'medium',points:2,placeholder:true,stem:'Complete the analogy:',A:'Mitosis',B:'somatic cells',C:'Meiosis',blank_ans:'gametes',answer:'Meiosis : gametes',explanation:'Mitosis produces identical somatic cells; meiosis produces haploid gametes.'},{id:12,type:'quote',creator:'Diana',topic:'Literature',difficulty:'medium',points:2,placeholder:true,stem:'Who wrote the following, and in which work?',quote:'"The only way out of the labyrinth of suffering is to forgive."',options:[{id:'A',t:'Albert Camus — The Stranger'},{id:'B',t:'John Green — Looking for Alaska'},{id:'C',t:'García Márquez — Love in the Time of Cholera'},{id:'D',t:'Dostoevsky — The Brothers Karamazov'}],correct:'B',answer:'John Green — Looking for Alaska (2005)',explanation:'The phrase encapsulates the novel\'s central theme of forgiveness.'},{id:13,type:'odd_one_out',creator:'Ana',topic:'Physics',difficulty:'medium',points:2,placeholder:true,stem:'Which is the <em>odd one out</em> and why?',items:['Proton','Electron','Neutron','Photon'],odd:'Photon',reason:'The photon has zero rest mass; protons, electrons and neutrons are all massive particles.',answer:'Photon — it has zero rest mass (the others are massive particles).'},{id:14,type:'connections',creator:'Bob',topic:'Mixed',difficulty:'hard',points:6,placeholder:true,stem:'Group these 12 items into three categories of four:',groups:[{name:'Shakespeare Tragedies',color:0,items:['Hamlet','Macbeth','Othello','King Lear']},{name:'Logical Fallacies',color:1,items:['Ad Hominem','Straw Man','Slippery Slope','False Dichotomy']},{name:'Bones of the Human Ear',color:2,items:['Malleus','Incus','Stapes','Tympanic membrane']}],answer:'Shakespeare: Hamlet, Macbeth, Othello, King Lear · Fallacies: Ad Hominem, Straw Man, Slippery Slope, False Dichotomy · Ear: Malleus, Incus, Stapes, Tympanic membrane'},{id:15,type:'calculation',creator:'Carlos',topic:'Physics',difficulty:'hard',points:4,placeholder:true,stem:'Calculate the energy of a photon with wavelength <strong>λ = 500 nm</strong>.',given:[{sym:'λ',val:'500 × 10⁻⁹ m'},{sym:'h',val:'6.626 × 10⁻³⁴ J·s'},{sym:'c',val:'3 × 10⁸ m/s'}],find:'E (energy of the photon)',steps:[{expr:'E = hc / λ',mark:'M1 — formula'},{expr:'E = (6.626×10⁻³⁴ × 3×10⁸) / 500×10⁻⁹',mark:'M1 — subs'},{expr:'E = 3.976 × 10⁻¹⁹ J ≈ 2.48 eV',mark:'A2 — answer'}],answer:'E ≈ 3.98 × 10⁻¹⁹ J  (2.48 eV)',explanation:'Visible green light. Standard application of E = hc/λ.'},{id:16,type:'identify_error',creator:'Diana',topic:'Chemistry',difficulty:'medium',points:3,placeholder:true,stem:'Identify and correct the error in the following chemical equation:',text_parts:[{t:'H₂ + O → H₂O',err:'O',fix:'O₂',err_note:'Oxygen is diatomic'},{t:'\nBalanced: 2H₂ + O₂ → 2H₂O',err:null,fix:null,err_note:null}],answer:'O should be O₂. Balanced: 2H₂ + O₂ → 2H₂O.'},{id:17,type:'lightning',creator:'Ana',topic:'Mixed',difficulty:'medium',points:5,placeholder:true,stem:'Lightning round — five questions, 10 seconds each:',items:[{q:'What is the chemical symbol for gold?',a:'Au'},{q:'In which year did the First World War begin?',a:'1914'},{q:'What is the square root of 144?',a:'12'},{q:'Name the author of <em>1984</em>.',a:'George Orwell'},{q:'Which planet is known as the Red Planet?',a:'Mars'}],answer:'Au · 1914 · 12 · George Orwell · Mars'},{id:18,type:'spelling_bee',creator:'Emilia',topic:'Word Game',difficulty:'medium',points:5,placeholder:true,stem:'Find as many words as possible using these letters. Every word must include the center letter (gold).',center:'G',outer:['A','R','N','I','E','D'],pangram:'DREADING',target_words:['GRADE','GRADED','GRADING','DARING','READING','DEAR','GANDER','DANGER'],answer:'Pangram: DREADING'},{id:19,type:'wordle',creator:'Jordina',topic:'Word Game',difficulty:'medium',points:3,placeholder:true,stem:"Today's Wordle — solved in 3. What was the answer?",word:'CRANE',guesses:[{letters:[{char:'A',state:'present'},{char:'D',state:'absent'},{char:'I',state:'absent'},{char:'E',state:'present'},{char:'U',state:'absent'}]},{letters:[{char:'R',state:'present'},{char:'E',state:'present'},{char:'N',state:'present'},{char:'A',state:'present'},{char:'L',state:'absent'}]},{letters:[{char:'C',state:'correct'},{char:'R',state:'correct'},{char:'A',state:'correct'},{char:'N',state:'correct'},{char:'E',state:'correct'}]}],answer:'CRANE'},{id:20,type:'strands',creator:'Maria',topic:'Word Game',difficulty:'hard',points:4,placeholder:true,stem:'Find the themed words hidden in this grid.',theme:'Shades of blue',grid:['NAVYAZUR','TEALINDK','COBALTMS','INDIGOPW','CYANERQX','SAPPHIRE'],words:['NAVY','TEAL','COBALT','INDIGO','CYAN','AZURE'],spangram:'SAPPHIRE',answer:'NAVY, TEAL, COBALT, INDIGO, CYAN, AZURE (spangram: SAPPHIRE)'}];
+
+const FORMATS=[{type:'mcq',icon:'◉',name:'Multiple Choice',cat:'Recall'},{type:'true_false',icon:'⇄',name:'True / False',cat:'Recall'},{type:'fill_blank',icon:'___',name:'Fill in the Blank',cat:'Recall'},{type:'quote',icon:'"',name:'Pregunta oberta',cat:'Recall'},{type:'toss_up',icon:'⚡',name:'Toss-up / Starter',cat:'Competitive'},{type:'bonus',icon:'✦✦✦',name:'Bonus Series',cat:'Competitive'},{type:'picture',icon:'🖼',name:'Picture Round',cat:'Visual'},{type:'audio',icon:'♪',name:'Audio Round',cat:'Visual'},{type:'diagram',icon:'⬡',name:'Diagram Labelling',cat:'Visual'},{type:'matching',icon:'↔',name:'Matching',cat:'Reasoning'},{type:'ordering',icon:'⇅',name:'Ordering',cat:'Reasoning'},{type:'analogy',icon:'∷',name:'Analogy',cat:'Reasoning'},{type:'odd_one_out',icon:'✕',name:'Odd One Out',cat:'Reasoning'},{type:'connections',icon:'⊞',name:'Connections',cat:'Reasoning'},{type:'calculation',icon:'∑',name:'Calculation',cat:'Application'},{type:'identify_error',icon:'⚠',name:'Identify Error',cat:'Application'},];
+
+// ─── TYPE-SPECIFIC FORM HTML ──────────────────────────────────────────────────
+const up=()=>updatePreview();
+const TYPE_FORMS={
+mcq:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="p. ex. Quin orgànul produeix ATP?" oninput="up()"></textarea></div><div id="f-mcq-options">${['A','B','C','D'].map(l=>`<div class="mcq-opt-row" style="display:flex;gap:5px;align-items:flex-start;margin-bottom:5px"><span class="mcq-opt-lbl" style="width:16px;padding-top:11px;font-size:11px;font-weight:700;color:var(--fgd);flex-shrink:0">${l}</span><textarea class="fi" rows="2" placeholder="Opció ${l}" oninput="up()" style="flex:1"></textarea><label class="frad" style="flex-shrink:0;white-space:nowrap;margin-top:8px"><input type="radio" name="fcor" value="${l}" onchange="up()"> ✓</label><button type="button" class="pair-del-btn" onclick="removeMcqOption(this)" style="margin-top:4px" title="Elimina">✕</button></div>`).join('')}</div><button type="button" class="nav-btn" style="margin-bottom:12px" onclick="addMcqOption()">+ Afegeix opció</button><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" placeholder="Per què és correcta?" oninput="up()"></textarea></div>`,
+true_false:`<div class="fg"><label class="fl">Afirmació *</label><textarea class="fi" id="f-stem" placeholder="p. ex. El Mur de Berlín va caure el 1989." oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Resposta correcta *</div><div class="fradios"><label class="frad"><input type="radio" name="ftf" value="true" onchange="up()"> True</label><label class="frad"><input type="radio" name="ftf" value="false" onchange="up()"> False</label></div></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" placeholder="Per què és vertader/fals?" oninput="up()"></textarea></div>`,
+fill_blank:`<div class="fg"><label class="fl">Frase amb espais buits *</label><p class="fhint">Usa {1}, {2}, {3}… (incrementant) per marcar els espais buits. Afegeix tants com calgui amb el botó de sota.</p><textarea class="fi" id="f-stem" placeholder="El {1} és la central elèctrica del {2}." oninput="up()"></textarea></div><div id="f-blanks"><div class="fg"><label class="fl">Resposta {1} *</label><input class="fi" id="f-b1" placeholder="Resposta per a {1}" oninput="up()"></div></div><button type="button" class="nav-btn" style="margin-bottom:12px" onclick="addBlank()">+ Afegeix espai buit</button><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" placeholder="Context o font" oninput="up()"></textarea></div>`,
+toss_up:`<p class="fhint">Escriu les pistes de la més difícil (primera) a la més fàcil (última). Els jugadors poden respondre en qualsevol moment.</p><div class="fg"><label class="fl">Pista 1 — més difícil *</label><textarea class="fi" id="f-c1" placeholder="Pista indirecta i obscura..." oninput="up()"></textarea></div><div class="fg"><label class="fl">Pista 2 — mitjana *</label><textarea class="fi" id="f-c2" placeholder="Detall més específic..." oninput="up()"></textarea></div><div class="fg"><label class="fl">Pista 3 — més fàcil *</label><textarea class="fi" id="f-c3" placeholder="Hauria de donar-la quasi tota..." oninput="up()"></textarea></div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" rows="2" id="f-ans" placeholder="Resposta canònica" oninput="up()"></textarea></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" placeholder="Context addicional" oninput="up()"></textarea></div>`,
+bonus:`<div class="fg"><label class="fl">Introducció del tema *</label><textarea class="fi" id="f-stem" placeholder="Tres preguntes sobre..." oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Subpregunta (a) — 5 pts</div><div class="fg"><label class="fl">Pregunta *</label><input class="fi" id="f-q1" oninput="up()"></div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" rows="2" id="f-a1" oninput="up()"></textarea></div></div><div class="fsec"><div class="fsec-lbl">Subpregunta (b) — 5 pts</div><div class="fg"><label class="fl">Pregunta *</label><input class="fi" id="f-q2" oninput="up()"></div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" rows="2" id="f-a2" oninput="up()"></textarea></div></div><div class="fsec"><div class="fsec-lbl">Subpregunta (c) — 5 pts</div><div class="fg"><label class="fl">Pregunta *</label><input class="fi" id="f-q3" oninput="up()"></div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" rows="2" id="f-a3" oninput="up()"></textarea></div></div>`,
+picture:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="Identifica el quadre i el seu autor:" oninput="up()"></textarea></div><div class="fg"><label class="fl">URL de la imatge</label><input class="fi" id="f-url" placeholder="https://... (deixa buit per al marcador)" oninput="up()"></div><div class="fg"><label class="fl">O puja una imatge</label><input type="file" class="fi" id="f-img-file" accept="image/*" onchange="uploadFile(this,'f-url')"></div><div class="fg"><label class="fl">Descripció de la imatge *</label><textarea class="fi" id="f-desc" placeholder="[Descriu la imatge, p. ex: Oli d'una dona amb somriure enigmàtic...]" oninput="up()"></textarea></div><p class="fhint">Opcions de resposta (opcional) — omple si vols elecció múltiple:</p><div class="fr"><div class="fg"><label class="fl">Opció A</label><textarea class="fi" rows="2" id="f-oa" placeholder="p. ex. Velázquez — Las Meninas" oninput="up()"></textarea></div><div class="fg"><label class="fl">Opció B</label><textarea class="fi" rows="2" id="f-ob" placeholder="" oninput="up()"></textarea></div></div><div class="fr"><div class="fg"><label class="fl">Opció C</label><textarea class="fi" rows="2" id="f-oc" placeholder="" oninput="up()"></textarea></div><div class="fg"><label class="fl">Opció D</label><textarea class="fi" rows="2" id="f-od" placeholder="" oninput="up()"></textarea></div></div><div class="fsec"><div class="fsec-lbl">Resposta correcta (si hi ha opcions)</div><div class="fradios">${['A','B','C','D'].map(l=>`<label class="frad"><input type="radio" name="fcor" value="${l}" onchange="up()"> ${l}</label>`).join('')}</div></div><div class="fg"><label class="fl">Resposta (text lliure) *</label><textarea class="fi" rows="2" id="f-ans" placeholder="Títol del quadre — Autor (any)" oninput="up()"></textarea></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" oninput="up()"></textarea></div>`,
+audio:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="Digues el compositor i la peça:" oninput="up()"></textarea></div><div class="fg"><label class="fl">URL de l'àudio</label><input class="fi" id="f-url" placeholder="https://... (deixa buit per al marcador)" oninput="up()"></div><div class="fg"><label class="fl">O puja un fitxer d'àudio</label><input type="file" class="fi" id="f-audio-file" accept="audio/*" onchange="uploadFile(this,'f-url')"></div><div class="fg"><label class="fl">Descripció de l'àudio *</label><textarea class="fi" id="f-desc" placeholder="[Descriu l'àudio, p. ex: Fragment de piano, ~20s, nocturn en Mi menor, Romanticisme...]" oninput="up()"></textarea></div><p class="fhint">Opcions de resposta (opcional) — omple si vols elecció múltiple:</p><div class="fr"><div class="fg"><label class="fl">Opció A</label><textarea class="fi" rows="2" id="f-oa" placeholder="p. ex. Chopin — Nocturn" oninput="up()"></textarea></div><div class="fg"><label class="fl">Opció B</label><textarea class="fi" rows="2" id="f-ob" placeholder="p. ex. Liszt — Rapsòdia" oninput="up()"></textarea></div></div><div class="fr"><div class="fg"><label class="fl">Opció C</label><textarea class="fi" rows="2" id="f-oc" placeholder="" oninput="up()"></textarea></div><div class="fg"><label class="fl">Opció D</label><textarea class="fi" rows="2" id="f-od" placeholder="" oninput="up()"></textarea></div></div><div class="fsec"><div class="fsec-lbl">Resposta correcta (si hi ha opcions)</div><div class="fradios">${['A','B','C','D'].map(l=>`<label class="frad"><input type="radio" name="fcor" value="${l}" onchange="up()"> ${l}</label>`).join('')}</div></div><div class="fg"><label class="fl">Resposta (text lliure) *</label><textarea class="fi" rows="2" id="f-ans" placeholder="Compositor — Nom de la peça" oninput="up()"></textarea></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" oninput="up()"></textarea></div>`,
+diagram:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="Etiqueta les quatre parts indicades del diagrama:" oninput="up()"></textarea></div><div class="fg"><label class="fl">Descripció del diagrama</label><input class="fi" id="f-desc" placeholder="p. ex. Secció transversal d'una cèl·lula animal" oninput="up()"></div><div class="fg"><label class="fl">Imatge del diagrama (opcional)</label><p class="fhint">Puja la teva pròpia imatge — els marcadors s'hi superposaran a les posicions % indicades.</p><input class="fi" id="f-url-diag" placeholder="URL de la imatge (deixa buit per al diagrama per defecte)" oninput="up()"><input type="file" class="fi" id="f-diag-file" accept="image/*" style="margin-top:5px" onchange="uploadFile(this,'f-url-diag')"></div><p class="fhint">Introdueix x% i y% per posicionar cada marcador al diagrama (0–100). El diagrama per defecte és una cèl·lula.</p>${[1,2,3,4].map(i=>`<div class="fsec"><div class="fsec-lbl">Etiqueta ${i}</div><div class="f3"><div class="fg"><label class="fl">x %</label><input class="fi" id="f-lx${i}" type="number" min="0" max="100" placeholder="${[50,75,28,82][i-1]}" oninput="up()"></div><div class="fg"><label class="fl">y %</label><input class="fi" id="f-ly${i}" type="number" min="0" max="100" placeholder="${[50,38,68,68][i-1]}" oninput="up()"></div><div class="fg"><label class="fl">Resposta</label><input class="fi" id="f-la${i}" placeholder="Text de l'etiqueta" oninput="up()"></div></div></div>`).join('')}`,
+matching:`<div class="fg"><label class="fl">Instrucció *</label><textarea class="fi" id="f-stem" placeholder="Relaciona cada terme amb la seva definició:" oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Columna dreta</div><div class="fradios"><label class="frad"><input type="radio" name="fmatch-mode" value="text" checked onchange="matchModeChange()"> Text</label><label class="frad"><input type="radio" name="fmatch-mode" value="audio" onchange="matchModeChange()"> Àudio</label></div></div><div id="f-pairs">${[1,2,3].map(i=>`<div class="fpair-row"><div class="fpair"><input class="fi fp-l" placeholder="Terme ${i}" oninput="up()"><span class="fpair-sep">→</span><input class="fi fp-r" placeholder="Correspondència ${i}" oninput="up()"><button type="button" class="pair-del-btn" onclick="removePair(this)" title="Elimina">✕</button></div><div class="fg fpair-audio" style="display:none;padding-left:0"><input type="file" class="fi" accept="audio/*" onchange="uploadPairFile(this)"><input class="fi fp-url" placeholder="URL àudio (s'omple en pujar)" oninput="up()" style="margin-top:4px"></div></div>`).join('')}</div><button type="button" class="nav-btn" style="margin-bottom:12px" onclick="addPair()">+ Afegeix parella</button>`,
+ordering:`<div class="fg"><label class="fl">Instrucció *</label><textarea class="fi" id="f-stem" placeholder="Ordena aquests esdeveniments cronològicament (del més antic al més recent):" oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Elements en ordre correcte (es barrejaran per als jugadors)</div><p class="fhint">La columna dreta és opcional — per mostrar l'any, data o valor quan es revela la resposta.</p><div id="f-ord-items">${[1,2,3,4].map(i=>`<div class="ord-item-row" style="display:flex;gap:5px;align-items:center;margin-bottom:5px"><span class="ord-num" style="width:18px;font-size:11px;font-weight:700;color:var(--fgd);flex-shrink:0;text-align:center">${i}</span><input class="fi" placeholder="Element ${i}" oninput="up()" style="flex:3"><input class="fi" placeholder="Etiqueta (p.ex. 1789)" oninput="up()" style="flex:1"><button type="button" class="pair-del-btn" onclick="removeOrdItem(this)" title="Elimina">✕</button></div>`).join('')}</div><button type="button" class="nav-btn" style="margin-bottom:12px" onclick="addOrdItem()">+ Afegeix element</button></div>`,
+analogy:`<p class="fhint">Els jugadors completen: A és a B com C és a ___</p><div class="fr"><div class="fg"><label class="fl">A *</label><input class="fi" id="f-A" placeholder="p. ex. Mitosi" oninput="up()"></div><div class="fg"><label class="fl">B *</label><input class="fi" id="f-B" placeholder="p. ex. cèl·lules somàtiques" oninput="up()"></div></div><div class="fr"><div class="fg"><label class="fl">C *</label><input class="fi" id="f-C" placeholder="p. ex. Meiosi" oninput="up()"></div><div class="fg"><label class="fl">Resposta (D) *</label><input class="fi" id="f-D" placeholder="p. ex. gàmetes" oninput="up()"></div></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" oninput="up()"></textarea></div>`,
+quote:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="p. ex. Qui va escriure aquest fragment? En quina obra apareix?" oninput="up()"></textarea></div><div class="fg"><label class="fl">Text de suport (opcional)</label><textarea class="fi" id="f-quote" placeholder="Cita, passatge, dades, context... (deixa buit si no cal)" oninput="up()"></textarea></div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" id="f-ans" placeholder="Resposta esperada" oninput="up()"></textarea></div><div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" oninput="up()"></textarea></div>`,
+odd_one_out:`<div class="fg"><label class="fl">Pregunta *</label><textarea class="fi" id="f-stem" placeholder="Quin és l'intrús i per què?" oninput="up()"></textarea></div><div id="f-odd-items">${[1,2,3,4].map(i=>`<div class="odd-item-row" style="display:flex;gap:5px;align-items:center;margin-bottom:5px"><input class="fi" placeholder="Element ${i}" oninput="up()" style="flex:1"><label class="frad" style="flex-shrink:0;white-space:nowrap"><input type="radio" name="fodd" value="${i-1}" onchange="up()"> Intrús</label><button type="button" class="pair-del-btn" onclick="removeOddItem(this)" title="Elimina">✕</button></div>`).join('')}</div><button type="button" class="nav-btn" style="margin-bottom:12px" onclick="addOddItem()">+ Afegeix element</button><div class="fg"><label class="fl">Motiu *</label><textarea class="fi" id="f-reason" placeholder="Per què és diferent?" oninput="up()"></textarea></div>`,
+connections:`<div class="fg"><label class="fl">Instrucció</label><textarea class="fi" id="f-stem" placeholder="Agrupa els elements en categories:" oninput="up()"></textarea></div><p class="fhint">Pots tenir entre 2 i 9 grups, amb qualsevol nombre d'elements (deixa buits els que no necessitis).</p>${[1,2,3,4,5,6,7,8,9].map(i=>`<div class="fsec"><div class="fsec-lbl">Grup ${i}</div><div class="fg"><label class="fl">Nom de la categoria</label><input class="fi" id="f-gn${i}" placeholder="Nom del grup ${i}" oninput="up()"></div><div class="fr"><input class="fi" id="f-gi${i}a" placeholder="Element 1" oninput="up()"><input class="fi" id="f-gi${i}b" placeholder="Element 2" oninput="up()"></div><div class="fr"><input class="fi" id="f-gi${i}c" placeholder="Element 3" oninput="up()"><input class="fi" id="f-gi${i}d" placeholder="Element 4" oninput="up()"></div><div class="fr"><input class="fi" id="f-gi${i}e" placeholder="Element 5" oninput="up()"><input class="fi" id="f-gi${i}f" placeholder="Element 6" oninput="up()"></div></div>`).join('')}`,
+calculation:`<div class="fg"><label class="fl">Enunciat *</label><textarea class="fi" id="f-stem" placeholder="Un objecte de 5 kg s'accelera a 3 m/s². Calcula la força neta." oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Dades donades</div>${[1,2,3].map(i=>`<div class="fr"><div class="fg"><label class="fl">Símbol</label><input class="fi" id="f-gs${i}" placeholder="p. ex. m" oninput="up()"></div><div class="fg"><label class="fl">Valor</label><input class="fi" id="f-gv${i}" placeholder="p. ex. 5 kg" oninput="up()"></div></div>`).join('')}</div><div class="fg"><label class="fl">Troba *</label><input class="fi" id="f-find" placeholder="p. ex. Força neta F (en Newtons)" oninput="up()"></div><div class="fsec"><div class="fsec-lbl">Resolució (es mostra en revelar)</div>${[1,2,3].map(i=>`<div class="fr"><div class="fg"><label class="fl">Pas ${i}</label><input class="fi" id="f-se${i}" placeholder="${i===1?'Fórmula':i===2?'Substitució':'Resposta amb unitats'}" oninput="up()"></div><div class="fg"><label class="fl">Punts</label><input class="fi" id="f-sm${i}" placeholder="${i<3?'M1':'A2'}" oninput="up()"></div></div>`).join('')}</div><div class="fg"><label class="fl">Resposta *</label><textarea class="fi" rows="2" id="f-ans" placeholder="p. ex. F = 15 N" oninput="up()"></textarea></div>`,
+identify_error:`<div class="fg"><label class="fl">Instrucció *</label><textarea class="fi" id="f-stem" placeholder="Identifica i corregeix l'error:" oninput="up()"></textarea></div><div class="fg"><label class="fl">Text abans de l'error *</label><textarea class="fi" id="f-tb" placeholder="El text fins a l'error..." oninput="up()"></textarea></div><div class="fr"><div class="fg"><label class="fl">Paraula incorrecta *</label><input class="fi" id="f-err" placeholder="Mot/valor erroni" oninput="up()"></div><div class="fg"><label class="fl">Correcció *</label><input class="fi" id="f-fix" placeholder="Mot/valor correcte" oninput="up()"></div></div><div class="fg"><label class="fl">Nota sobre l'error</label><input class="fi" id="f-enote" placeholder="Breu explicació de per què és erroni" oninput="up()"></div><div class="fg"><label class="fl">Text després de l'error</label><textarea class="fi" id="f-ta" placeholder="...resta del text (opcional)" oninput="up()"></textarea></div>`,
+lightning:`<div class="fg"><label class="fl">Text introductori *</label><textarea class="fi" id="f-stem" placeholder="Ronda ràpida — cinc preguntes, 10 segons cadascuna:" oninput="up()"></textarea></div><div class="fsec"><div class="fsec-lbl">Preguntes</div>${[1,2,3,4,5].map(i=>`<div class="fr"><div class="fg"><label class="fl">P${i} *</label><input class="fi" id="f-qq${i}" placeholder="Pregunta ${i}" oninput="up()"></div><div class="fg"><label class="fl">R${i} *</label><input class="fi" id="f-qa${i}" placeholder="Resposta ${i}" oninput="up()"></div></div>`).join('')}</div>`,
+spelling_bee:`<div class="fg"><label class="fl">Pregunta</label><textarea class="fi" id="f-stem" placeholder="Troba tantes paraules com puguis amb aquestes lletres. Cada paraula ha d'incloure la lletra central." oninput="up()"></textarea></div><div class="fr"><div class="fg"><label class="fl">Lletra central *</label><input class="fi" id="f-center" placeholder="G" maxlength="1" style="text-transform:uppercase;text-align:center;font-size:18px;font-weight:700" oninput="up()"></div><div class="fg"><label class="fl">Pangrama</label><input class="fi" id="f-pangram" placeholder="DREADING" style="text-transform:uppercase" oninput="up()"></div></div><div class="fg"><label class="fl">Lletres exteriors (6, separades per espais) *</label><input class="fi" id="f-outer" placeholder="A R N I E D" style="text-transform:uppercase" oninput="up()"></div><div class="fg"><label class="fl">Paraules objectiu (separades per comes)</label><input class="fi" id="f-words" placeholder="GRADE, GRADING, DARING, ..." oninput="up()"></div>`,
+wordle:`<div class="fg"><label class="fl">Pregunta</label><textarea class="fi" id="f-stem" placeholder="Quina és la paraula del Wordle d'avui?" oninput="up()"></textarea></div><div class="fg"><label class="fl">Paraula resposta (5 lletres) *</label><input class="fi" id="f-word" placeholder="CRANE" maxlength="5" style="text-transform:uppercase" oninput="up()"></div><p class="fhint">Introdueix els intents anteriors — els colors es calculen automàticament.</p>${[1,2,3,4,5,6].map(i=>`<div class="fg"><label class="fl">Intent ${i}</label><input class="fi" id="f-g${i}" placeholder="" maxlength="5" style="text-transform:uppercase" oninput="up()"></div>`).join('')}<div class="fg"><label class="fl">Explicació</label><textarea class="fi" id="f-exp" oninput="up()"></textarea></div>`,
+strands:`<div class="fg"><label class="fl">Tema (ocult fins a revelar) *</label><input class="fi" id="f-theme" placeholder="Tons de blau" oninput="up()"></div><div class="fg"><label class="fl">Pregunta</label><textarea class="fi" id="f-stem" placeholder="Troba les paraules temàtiques amagades a la graella." oninput="up()"></textarea></div><div class="fg"><label class="fl">Files de la graella (només lletres, una fila per línia) *</label><p class="fhint">NYT Strands usa 6 files × 8 columnes.</p><textarea class="fi" id="f-grid" placeholder="NAVYAZUR&#10;TEALINDK&#10;COBALTMS&#10;INDIGOPW&#10;CYANERQX&#10;SAPPHIRE" rows="7" oninput="up()"></textarea></div><div class="fg"><label class="fl">Paraules del tema (separades per comes, en majúscules) *</label><input class="fi" id="f-words" placeholder="NAVY, TEAL, COBALT, INDIGO, CYAN, AZURE" style="text-transform:uppercase" oninput="up()"></div><div class="fg"><label class="fl">Pangrama</label><input class="fi" id="f-spangram" placeholder="SAPPHIRE" style="text-transform:uppercase" oninput="up()"></div>`
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state={idx:0,revealed:false,players:[],questions:[],me:null,playEnabled:false,session:null,sessions:[],currentSessionId:null,teams:[{name:'Caca',score:0},{name:'Pollastre',score:0}]};
+
+async function init(){
+  buildFmtGrid();
+  try{const cfg=await fetch('/api/config').then(r=>r.json());state.playEnabled=cfg.playEnabled||false;state.players=(cfg.users||USERS).map(n=>({name:n,score:0}));}
+  catch(e){state.players=USERS.map(n=>({name:n,score:0}));}
+  // scores are loaded per-session in enterSession()
+  try{const qs=await fetch('/api/questions').then(r=>r.json());state.questions=Array.isArray(qs)?qs:[];}
+  catch(e){state.questions=DEFAULTS.slice();}
+  try{const sess=await fetch('/api/session').then(r=>r.json());if(sess&&sess.ids){state.session=sess;applySession();}}catch(e){}
+  try{const ss=await fetch('/api/sessions').then(r=>r.json());state.sessions=Array.isArray(ss)?ss:[];}catch(e){state.sessions=[];}
+  buildDemoFilter();
+  const savedMe=localStorage.getItem('unich_me');
+  if(savedMe&&USERS.includes(savedMe)){state.me=savedMe;document.getElementById('nav-user').textContent=savedMe;document.getElementById('user-modal').hidden=true;renderAll();}
+  else{showUserPicker();}
+}
+function renderAll(){renderGame();renderMyQuestions();}
+function save(){if(!state.currentSessionId)return;try{localStorage.setItem(`unich_team_scores_${state.currentSessionId}`,JSON.stringify(state.teams));}catch(e){}}
+let editingId=null;
+async function uploadPairFile(input){const urlEl=input.closest('.fpair-row')?.querySelector('.fp-url');if(!urlEl)return;const file=input.files[0];if(!file)return;const msg=document.getElementById('add-result');if(msg){msg.textContent='Pujant…';msg.className='add-result';}const fd=new FormData();fd.append('file',file);try{const r=await fetch('/api/upload',{method:'POST',body:fd});const d=await r.json();if(d.url){urlEl.value=d.url;up();if(msg){msg.textContent='✓ Fitxer pujat';msg.className='add-result ok';setTimeout(()=>{msg.textContent='';msg.className='add-result';},2000);}}}catch(e){if(msg){msg.textContent='Error en la pujada';msg.className='add-result err';}}}
+async function uploadFile(input,urlFieldId){
+  const file=input.files[0];if(!file)return;
+  const msg=document.getElementById('add-result');if(msg){msg.textContent='Pujant…';msg.className='add-result';}
+  const fd=new FormData();fd.append('file',file);
+  try{const r=await fetch('/api/upload',{method:'POST',body:fd});const d=await r.json();
+    if(d.url){document.getElementById(urlFieldId).value=d.url;updatePreview();if(msg){msg.textContent='✓ Fitxer pujat';msg.className='add-result ok';setTimeout(()=>{msg.textContent='';msg.className='add-result';},2000);}}
+  }catch(e){if(msg){msg.textContent='Error en la pujada';msg.className='add-result err';}}
+}
+function editQuestion(id){
+  const q=state.questions.find(x=>x.id===id);if(!q)return;
+  const fmt=FORMATS.find(f=>f.type===q.type);if(!fmt)return;
+  showView('add');
+  const fmtCards=document.querySelectorAll('.fmt-card');
+  const fmtIdx=FORMATS.findIndex(f=>f.type===q.type);
+  if(fmtIdx>=0&&fmtCards[fmtIdx])selectFmt(fmt,fmtCards[fmtIdx]);
+  fillFormFromQuestion(q);
+  editingId=q.id;
+  const btn=document.querySelector('.add-q-btn');if(btn)btn.textContent='Actualitza la pregunta';
+  updatePreview();
+}
+function showUserPicker(){document.getElementById('user-modal').hidden=false;document.getElementById('user-grid').innerHTML=USERS.map(u=>`<button class="user-btn" onclick="selectUser('${u}')">${u}</button>`).join('');}
+function selectUser(name){state.me=name;try{localStorage.setItem('unich_me',name);}catch(e){}document.getElementById('nav-user').textContent=name;document.getElementById('user-modal').hidden=true;renderAll();}
+
+// ─── VIEW ─────────────────────────────────────────────────────────────────────
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById(v+'-view').classList.add('active');
+  ['game','demo','add','session'].forEach((n,i)=>document.querySelectorAll('.nav-tab')[i].classList.toggle('active',n===v));
+  if(v==='demo'&&demoReordering){demoReordering=false;const dr=document.getElementById('demo-reorder');if(dr)dr.style.display='none';const dp=document.getElementById('demo-player');if(dp)dp.style.display='';document.getElementById('demo-reorder-toggle').textContent='⇅ Ordre';}
+  if(v==='session'){if(!sessionsDraft.length)autoSplitSessions();else renderSessionsView();return;}
+  if(v==='game'){
+    if(state.sessions.length&&!state.currentSessionId){renderSessionList();return;}
+    if(!state.playEnabled){
+      document.getElementById('game-top').innerHTML='<span style="font-size:12px;color:var(--fgd)">🔒 Sessió bloquejada — seguiu afegint preguntes</span>';
+      document.getElementById('game-body').innerHTML='<div class="play-lock"><div class="play-lock-icon">🔒</div><p class="play-lock-title">Sessió bloquejada</p><p class="play-lock-sub">La sessió del joc encara no ha começat. Aneu a <strong>+ Afegeix</strong> per preparar preguntes!</p></div>';
+      document.querySelector('.game-footer').style.visibility='hidden';
+      return;
+    }
+    document.querySelector('.game-footer').style.visibility='';
+    renderGame();
+  }
+  if(v==='demo')renderDemo();
+  if(v==='add')renderMyQuestions();
+}
+
+// ─── RENDER HELPERS ───────────────────────────────────────────────────────────
+function seededShuffle(arr,seed){const a=arr.slice();let s=(seed^0xDEADBEEF)>>>0;for(let i=a.length-1;i>0;i--){s=Math.imul(s^(s>>>16),0x45d9f3b);s=Math.imul(s^(s>>>16),0x45d9f3b);s=(s^(s>>>16))>>>0;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function typeLabel(t){const m={mcq:'Multiple Choice',true_false:'True / False',fill_blank:'Fill in the Blank',toss_up:'Toss-up · Starter',bonus:'Bonus Series',picture:'Picture Round',audio:'Audio Round',diagram:'Diagram Labelling',matching:'Matching',ordering:'Ordering',analogy:'Analogy',quote:'Pregunta oberta',odd_one_out:'Odd One Out',connections:'Connections',calculation:'Calculation',identify_error:'Identify the Error',lightning:'Lightning Round'};return m[t]||t;}
+
+const nl=s=>(s||'').replace(/\n/g,'<br>');
+function renderBody(q,rev){
+  switch(q.type){
+    case 'mcq':{const opts=seededShuffle(q.options||[],q.id);if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="options">${opts.map(o=>`<div class="opt${o.id===q.correct?' correct':' wrong'}"><span class="opt-k">${o.id}</span>${nl(o.t)}</div>`).join('')}</div>`;}const pa=playerAnswer,sr=submitResult;const optH=opts.map(o=>{let cls='';if(sr){cls=o.id===q.correct?' correct':o.id===pa?' wrong':'';}else if(pa===o.id)cls=' selected';return`<div class="opt${cls}"${!sr?` onclick="selectAnswer('${o.id}')"`:''}><span class="opt-k">${o.id}</span>${nl(o.t)}</div>`;}).join('');return`<p class="q-stem">${nl(q.stem)}</p><div class="options">${optH}</div>${sr?`<div class="submit-result ${sr.correct?'ok':'wrong'}">${sr.msg}</div>`:''}`; }
+    case 'true_false':{const c=q.correct;if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="tf-wrap"><div class="tf-btn${c===true?' correct':' wrong'}">True</div><div class="tf-btn${c===false?' correct':' wrong'}">False</div></div>`;}const pa=playerAnswer,sr=submitResult;const tfBtn=(val,label)=>{let cls='';if(sr){cls=(val==='true')===c?' correct':pa===val?' wrong':'';}else if(pa===val)cls=' selected';return`<div class="tf-btn${cls}"${!sr?` onclick="selectAnswer('${val}')"`:''}>${label}</div>`;};return`<p class="q-stem">${nl(q.stem)}</p><div class="tf-wrap">${tfBtn('true','True')}${tfBtn('false','False')}</div>${sr?`<div class="submit-result ${sr.correct?'ok':'wrong'}">${sr.msg}</div>`:''}`; }
+    case 'fill_blank':{let t=q.stem;(q.blanks||[]).forEach(b=>{t=t.replace(`{${b.pos}}`,`<span class="blank${rev?' revealed':''}">${rev?b.ans:'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}</span>`);});return`<p class="fill-text">${t}</p>`;}
+    case 'toss_up':{const allC=q.clues||[];const shown=rev?allC.length:Math.min(tossClue.get(q.id)||1,allC.length);const hasMore=!rev&&shown<allC.length;return`<p class="q-stem">${nl(q.stem)}</p><div class="toss-card">${allC.slice(0,shown).map(c=>`<div class="toss-clue">${c}</div>`).join('')}</div>${hasMore?`<button class="nav-btn" style="margin-top:10px;width:100%" onclick="tossNext(${q.id})">Pista següent →</button>`:''}`;}
+    case 'bonus':return`<p class="q-stem">${nl(q.stem)}</p><div class="bonus-wrap">${(q.questions||[]).map(bq=>`<div class="bonus-q"><div class="bonus-lbl">${bq.lbl} <span class="bonus-pts">(${bq.pts} pts)</span></div><div class="bonus-stem">${bq.stem}</div><div class="bonus-ans${rev?' rev':''}">${nl(bq.ans)}</div></div>`).join('')}</div>`;
+    case 'picture':{const opts=seededShuffle(q.options||[],q.id);return`<p class="q-stem">${nl(q.stem)}</p>${q.image_url?`<img src="${q.image_url}" alt="${q.image_desc||''}" style="max-width:100%;border-radius:var(--r);border:1px solid var(--brd)">`:`<div class="media-ph"><div class="micon">🖼</div><div class="mdesc">${q.image_desc||'Imatge de prova'}</div><span class="murl">afegeix image_url per activar</span></div>`}${opts.length?`<div class="options" style="margin-top:12px">${opts.map(o=>`<div class="opt${rev?(o.id===q.correct?' correct':' wrong'):''}"><span class="opt-k">${o.id}</span>${nl(o.t)}</div>`).join('')}</div>`:''}`;}
+    case 'audio':{const opts=seededShuffle(q.options||[],q.id);return`<p class="q-stem">${nl(q.stem)}</p><div class="media-ph"><div class="micon">♪</div>${q.audio_url&&q.audio_url!=='null'?`<audio controls style="max-width:100%"><source src="${q.audio_url}"></audio>`:`<button class="audio-btn" disabled>▶ Àudio no vinculat</button>`}<div class="mdesc">${q.audio_desc||'Àudio de prova'}</div><span class="murl">afegeix audio_url per activar</span></div>${opts.length?`<div class="options" style="margin-top:12px">${opts.map(o=>`<div class="opt${rev?(o.id===q.correct?' correct':' wrong'):''}"><span class="opt-k">${o.id}</span>${nl(o.t)}</div>`).join('')}</div>`:''}`;}
+    case 'diagram':{const svg=`<svg viewBox="0 0 320 220" width="100%" style="max-width:480px;display:block;border-radius:var(--r);border:1px solid var(--brd)" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="220" fill="#1C2042" rx="10"/><ellipse cx="160" cy="110" rx="148" ry="98" fill="none" stroke="#5585FF" stroke-width="2" stroke-dasharray="6,3"/><ellipse cx="155" cy="108" rx="42" ry="38" fill="#141830" stroke="#F0C050" stroke-width="1.5"/><text x="155" y="113" text-anchor="middle" font-size="9" fill="#F0C05080" font-family="DM Sans,sans-serif">nucleus</text><ellipse cx="248" cy="75" rx="26" ry="13" fill="#0C2820" stroke="#3ECCAA" stroke-width="1.5"/><path d="M233 73 Q240 68 248 73 Q255 68 262 73" fill="none" stroke="#3ECCAA" stroke-width="1"/><ellipse cx="240" cy="150" rx="22" ry="11" fill="#0C2820" stroke="#3ECCAA" stroke-width="1" opacity=".6"/><path d="M95 85 Q78 95 88 110 Q75 122 90 135 Q76 148 92 158" fill="none" stroke="#9898C8" stroke-width="1.5" stroke-dasharray="4,2"/><circle cx="88" cy="110" r="3" fill="#9898C8"/><circle cx="90" cy="135" r="3" fill="#9898C8"/><circle cx="92" cy="158" r="3" fill="#9898C8"/><path d="M220 155 Q240 149 255 155" fill="none" stroke="#B088FF" stroke-width="2"/><path d="M218 162 Q240 155 257 162" fill="none" stroke="#B088FF" stroke-width="1.5"/><path d="M216 169 Q240 162 258 169" fill="none" stroke="#B088FF" stroke-width="1"/></svg>`;const markers=(q.labels||[]).map((l,i)=>`<div class="diag-marker${rev?' rev':''}" style="left:${l.pct.x}%;top:${l.pct.y}%"><div class="diag-dot">${i+1}</div><div class="diag-tag">${l.ans}</div></div>`).join('');const diagImg=q.image_url?`<img src="${q.image_url}" style="width:100%;display:block;border-radius:var(--r);border:1px solid var(--brd)">`:svg;return`<p class="q-stem">${nl(q.stem)}</p><p class="q-ctx" style="margin-bottom:10px">${q.image_desc||''}</p><div class="diagram-outer" style="width:100%;max-width:480px">${diagImg}${markers}</div>`;}
+    case 'matching':{const pairs=q.pairs||[];if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="match-grid">${pairs.map(p=>`<div class="match-l rev">${p.l}</div><div class="match-arr">→</div><div class="match-r rev">${p.r_url?`<audio controls src="${p.r_url}" style="width:100%"></audio>`:p.r}</div>`).join('')}</div>`;}const lefts=seededShuffle(pairs.map(p=>p.l),q.id);const rights=seededShuffle(pairs.map(p=>({r:p.r,r_url:p.r_url})),q.id^0xF00D);return`<p class="q-stem">${nl(q.stem)}</p><div class="match-cols"><div class="match-col">${lefts.map(l=>`<div class="match-l">${l}</div>`).join('')}</div><div class="match-col">${rights.map(r=>`<div class="match-r">${r.r_url?`<audio controls src="${r.r_url}" style="width:100%"></audio>`:r.r}</div>`).join('')}</div></div>`;}
+    case 'ordering':{const correct=(q.correct_order||[]).map(id=>(q.items_shuffled||[]).find(i=>i.id===id));if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="seq-wrap">${correct.map((item,i)=>item?`<div class="seq-item rev"><div class="seq-num">${i+1}</div>${item.t}${item.lbl?`<span class="seq-lbl">${item.lbl}</span>`:''}</div>`:'').join('')}</div>`;}if(!ordState)ordState=seededShuffle(q.items_shuffled||[],q.id).slice();const sr=submitResult;const n=ordState.length;const rows=ordState.map((item,i)=>{if(!item)return'';return`<div class="seq-item"><div class="reorder-btns"><button class="reorder-btn" onclick="ordMoveItem(${q.id},${i},-1)"${i===0||sr?' disabled':''}>▲</button><button class="reorder-btn" onclick="ordMoveItem(${q.id},${i},1)"${i===n-1||sr?' disabled':''}>▼</button></div><div class="seq-num${sr?(q.correct_order||[])[i]===item.id?' rev':' wrong':''}">${i+1}</div>${item.t}</div>`;}).join('');const resultDiv=sr?`<div class="submit-result ${sr.correct?'ok':'wrong'}">${sr.msg}${!sr.correct?` — ordre: ${correct.map((it,i)=>it?`${i+1}. ${it.t.substring(0,30)}…`:'').join(', ')}`:''}` +`</div>`:'';return`<p class="q-stem">${nl(q.stem)}</p><div class="seq-wrap">${rows}</div>${resultDiv}`;}
+    case 'analogy':return`<p class="q-type-label" style="margin-bottom:8px">A : B :: C : ?</p><div class="analogy"><span class="ana-word">${q.A||'?'}</span><span class="ana-sep">∶</span><span class="ana-word">${q.B||'?'}</span><span class="ana-sep">::</span><span class="ana-word">${q.C||'?'}</span><span class="ana-sep">∶</span><span class="ana-blank${rev?' rev':''}">${rev?(q.blank_ans||q.answer||'?'):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}</span></div>`;
+    case 'quote':return`<p class="q-stem">${nl(q.stem)}</p>${q.quote?`<div class="quote-box">${nl(q.quote)}</div>`:''}`;
+;
+    case 'odd_one_out':{const items=seededShuffle(q.items||[],q.id);if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="oo-grid">${items.map(item=>`<div class="oo-item${item===q.odd?' odd':' rest'}">${item}</div>`).join('')}</div>${q.reason?`<p class="q-ctx" style="margin-top:10px">${q.reason}</p>`:''}`;}const pa=playerAnswer,sr=submitResult;const itemH=items.map((item,i)=>{let cls='';if(sr){cls=item===q.odd?' odd':' rest';}else if(pa===item)cls=' selected';return`<div class="oo-item${cls}"${!sr?` onclick="selectOddIdx(${q.id},${i})"`:''}>  ${item}</div>`;}).join('');return`<p class="q-stem">${nl(q.stem)}</p><div class="oo-grid">${itemH}</div>${sr?`<div class="submit-result ${sr.correct?'ok':'wrong'}">${sr.msg}${sr.correct&&q.reason?` — ${q.reason}`:''}</div>`:''}`;}
+    case 'connections':{let items=[];(q.groups||[]).forEach((g,gi)=>(g.items||[]).forEach(it=>items.push({t:it,gi})));const cols=Math.max(...(q.groups||[]).map(g=>(g.items||[]).length),1);const gridStyle=`grid-template-columns:repeat(${cols},1fr)`;if(rev){return`<p class="q-stem">${nl(q.stem)}</p><div class="conn-grid" style="${gridStyle}">${items.map(it=>`<div class="conn-item g${it.gi}">${it.t}</div>`).join('')}</div><div style="margin-top:10px;display:flex;flex-direction:column;gap:5px">${(q.groups||[]).map((g,gi)=>`<div style="font-size:12px;color:var(--fgm)"><span class="pill" style="background:${['var(--gldd)','var(--grnd)','var(--purd)','var(--redd)','#1a1a2e','#ffe8cc','#ccf5f5','#fce4f0','#eaf0cc'][gi]||'var(--surf2)'};color:${['var(--gld)','var(--grn)','var(--pur)','var(--red)','#60a0f0','#c65d00','#007a7a','#c0186a','#5a6a00'][gi]||'var(--fgm)'}">${g.name}</span> ${g.items.join(', ')}</div>`).join('')}</div>`;}const cs=connState||{selected:new Set(),confirmed:new Map(),feedback:null};const shuffled=seededShuffle(items,q.id);const gcls=['g0','g1','g2','g3','g4','g5','g6','g7','g8'];const grid=shuffled.map((it,i)=>{const isConf=cs.confirmed.has(it.gi);const isSel=!isConf&&cs.selected.has(it.t);let cls='';if(isConf)cls=` ${gcls[it.gi]||'g0'}`;else if(isSel)cls=' sel';return`<div class="conn-item${cls}"${!isConf?` onclick="connClickIdx(${q.id},${i})"`:''} >${it.t}</div>`;}).join('');const selCount=cs.selected.size;const totalGroups=(q.groups||[]).length;const confirmedCount=cs.confirmed.size;const allDone=confirmedCount===totalGroups;const fb=cs.feedback?`<div class="conn-fb ${cs.feedback.type}">${cs.feedback.msg}</div>`:'';const summary=allDone?`<div class="submit-result ok">✓ Has encertat ${confirmedCount} de ${totalGroups} grups!</div>`:'';const checkBtn=!allDone?`<button class="conn-check-btn" onclick="connCheckGroup()"${!selCount?' disabled':''}> Comprova grup${selCount?` (${selCount})`:''}</button>`:'';return`<p class="q-stem">${nl(q.stem)}</p><div class="conn-grid" style="${gridStyle}">${grid}</div><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">${checkBtn}${fb}${summary}</div>`;}
+    case 'calculation':return`<p class="q-stem">${nl(q.stem)}</p><div class="calc-given">${(q.given||[]).map(g=>`<span class="given-pill">${g.sym} = ${g.val}</span>`).join('')}</div><p class="calc-find">Find: ${q.find||''}</p><div class="calc-work${rev?' rev':''}">${(q.steps||[]).map(s=>`<div class="cline"><span>${s.expr}</span><span class="cmark">${s.mark}</span></div>`).join('')}</div>`;
+    case 'identify_error':{let html='';(q.text_parts||[]).forEach(p=>{if(p.err){const parts=p.t.split(p.err);html+=parts[0]+`<span class="err-bad">${p.err}</span><span class="err-fix${rev?' rev':''}"> → ${p.fix}</span>`;if(p.err_note&&rev)html+=`\n<span style="color:var(--acc);font-size:11px;font-style:italic"> ← ${p.err_note}</span>`;html+=parts.slice(1).join(p.err);}else{html+=p.t;}});return`<p class="q-stem">${nl(q.stem)}</p><div class="err-text">${html}</div>`;}
+    case 'lightning':return`<p class="q-stem">${nl(q.stem)}</p><div class="lightning-wrap">${(q.items||[]).map((item,i)=>`<div class="lt-item"><span class="lt-num">${i+1}.</span><span class="lt-q">${nl(item.q)}</span><span class="lt-a${rev?' rev':''}">${nl(item.a)}</span></div>`).join('')}</div>`;
+    case 'spelling_bee':{const cx_=q.center||'?';const outer_=(q.outer||[]).slice(0,6);const outerPos=[[155,57],[231,101],[231,189],[155,233],[79,189],[79,101]];const hexP=(hx,hy,r)=>{const ap=[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i-Math.PI/6;return`${hx+r*Math.cos(a)},${hy+r*Math.sin(a)}`;});return`M${ap.join('L')}Z`;};const hsvg=`<svg viewBox="30 30 250 225" width="100%" style="max-width:310px;display:block"><g>${outerPos.map((p,i)=>`<path d="${hexP(p[0],p[1],42)}" fill="var(--surf2)" stroke="var(--brd)" stroke-width="2"/><text x="${p[0]}" y="${p[1]+8}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--fgm)" font-family="DM Sans,sans-serif">${outer_[i]||' '}</text>`).join('')}<path d="${hexP(155,145,42)}" fill="var(--gldd)" stroke="var(--gld)" stroke-width="2.5"/><text x="155" y="153" text-anchor="middle" font-size="26" font-weight="700" fill="var(--gld)" font-family="DM Sans,sans-serif">${cx_}</text></g></svg>`;const wds=rev&&q.target_words&&q.target_words.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${q.target_words.map(w=>`<span class="pill" style="background:var(--grnd);color:var(--grn)">${w}</span>`).join('')}${q.pangram?`<span class="pill" style="background:var(--gldd);color:var(--gld)">★ ${q.pangram}</span>`:''}</div>`:'';return`<p class="q-stem">${q.stem||'Find words using these letters. Every word must include the center letter.'}</p>${hsvg}${wds}`;}
+    case 'wordle':{const wC={correct:'var(--grn)',present:'var(--gld)',absent:'var(--surf3)'};const wT={correct:'var(--bg)',present:'var(--bg)',absent:'var(--fgm)'};const wrows=(q.guesses||[]).map(g=>`<div style="display:flex;gap:5px">${(g.letters||[]).map(l=>`<div style="width:50px;height:50px;border-radius:5px;background:${wC[l.state]||'var(--surf2)'};display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:${wT[l.state]||'var(--fg)'};font-family:var(--mono)">${l.char}</div>`).join('')}</div>`).join('');const wr=rev&&q.word?`<div style="display:flex;gap:5px;margin-top:6px;padding-top:8px;border-top:1px solid var(--brd)">${q.word.toUpperCase().split('').map(c=>`<div style="width:50px;height:50px;border-radius:5px;background:var(--accd);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--acc);font-family:var(--mono)">${c}</div>`).join('')}</div>`:'';return`<p class="q-stem">${q.stem||"What is today's Wordle answer?"}</p><div style="display:flex;flex-direction:column;gap:5px">${wrows}${wr}</div>`;}
+    case 'strands':{const sg=q.grid||[];const sc=Math.max(...sg.map(r=>r.length),1);const sgh=`<div style="display:grid;grid-template-columns:repeat(${sc},34px);gap:3px">${sg.flatMap(row=>Array.from({length:sc},(_,ci)=>row[ci]||' ').map(c=>`<div style="width:34px;height:34px;border-radius:5px;background:var(--surf2);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--fgm);font-family:var(--mono)">${c}</div>`)).join('')}</div>`;const srh=rev?`<div style="margin-top:12px"><p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:6px">Tema: ${q.theme||'?'}</p><div style="display:flex;flex-wrap:wrap;gap:6px">${(q.words||[]).map(w=>`<span class="pill" style="background:var(--accd);color:var(--acc)">${w}</span>`).join('')}${q.spangram?`<span class="pill" style="background:var(--gldd);color:var(--gld)">${q.spangram} ✦</span>`:''}</div></div>`:`<p style="font-size:13px;color:var(--fgd);margin-top:10px">Tema: <em>ocult</em></p>`;return`<p class="q-stem">${q.stem||'Find the themed words hidden in this grid.'}</p><div style="overflow-x:auto;margin:10px 0">${sgh}</div>${srh}`;}
+    default:return`<p class="q-ctx">Unknown type: ${q.type}</p>`;
+  }
+}
+
+// ─── INTERACTIVE SUBMIT ───────────────────────────────────────────────────────
+let playerAnswer=null,submitResult=null,connState=null,ordState=null,teamAward=null;
+let ppState=null,etState=null; // passapalabra / escollir-tema session state
+function resetInteractive(){playerAnswer=null;submitResult=null;connState=null;ordState=null;teamAward=null;}
+function rerenderCurrent(){
+  if(ppState&&ppState.currentId)renderPPQuestion();
+  else if(ppState)renderPassapalabra();
+  else if(etState&&etState.currentId)renderETQuestion();
+  else if(etState)renderEscollirTema();
+  else renderGame();
+}
+const TOPIC_EMOJIS={'Música':'🎵','Cinema':'🎬','Art i Pintura':'🎨','Esports i Olímpics':'🏅','Grècia Antiga i Mitologia':'🏛️','Gastronomia i Cuina':'🍽️','Ciències i Psicologia':'🧠','Videojocs i Tecnologia':'🎮','Cultura General i Trivia':'🌐','Connexions':'🔗'};
+function selectAnswer(val){if(submitResult)return;playerAnswer=val;if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();}
+function checkAnswer(q,pa){switch(q.type){case 'mcq':case 'picture':case 'audio':return pa===q.correct;case 'true_false':return pa!==null&&(pa==='true')===q.correct;case 'odd_one_out':return pa===q.odd;case 'ordering':{if(!ordState)return false;const uo=ordState.map(it=>it.id);const co=q.correct_order||[];return uo.length===co.length&&uo.every((id,i)=>id===co[i]);}default:return false;}}
+function submitAnswer(){let q=null;if(document.getElementById('game-view')?.classList.contains('active')){q=getGameQs()[state.idx];}else{q=getDemoQs()[demoIdx];}if(!q)return;const correct=checkAnswer(q,playerAnswer);submitResult={correct,msg:correct?'✓ Correcte!':'✗ Incorrecte'};if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();}
+function selectOddIdx(qId,i){const q=state.questions.find(q=>q.id===qId)||getDemoQs().find(q=>q.id===qId);if(!q)return;const items=seededShuffle(q.items||[],q.id);selectAnswer(items[i]);}
+function ordMoveItem(qId,i,dir){if(submitResult)return;const q=state.questions.find(q=>q.id===qId)||getDemoQs().find(q=>q.id===qId);if(!q)return;if(!ordState)ordState=seededShuffle(q.items_shuffled||[],q.id).slice();const j=i+dir;if(j<0||j>=ordState.length)return;[ordState[i],ordState[j]]=[ordState[j],ordState[i]];if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();}
+function connClickIdx(qId,i){const q=state.questions.find(q=>q.id===qId)||getDemoQs().find(q=>q.id===qId);if(!q)return;const its=[];(q.groups||[]).forEach((g,gi)=>(g.items||[]).forEach(it=>its.push({t:it,gi})));const shuffled=seededShuffle(its,q.id);const item=shuffled[i];if(!item)return;if(!connState)connState={selected:new Set(),confirmed:new Map(),feedback:null};if(connState.confirmed.has(item.gi))return;const groupSize=Math.max(...(q.groups||[]).map(g=>(g.items||[]).length),1);if(!connState.selected.has(item.t)&&connState.selected.size>=groupSize)return;if(connState.selected.has(item.t))connState.selected.delete(item.t);else connState.selected.add(item.t);if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();}
+function connCheckGroup(){if(!connState||!connState.selected.size)return;let q=null;if(document.getElementById('game-view')?.classList.contains('active')){q=getGameQs()[state.idx];}else{q=getDemoQs()[demoIdx];}if(!q||q.type!=='connections')return;const selArr=[...connState.selected].sort();for(let gi=0;gi<(q.groups||[]).length;gi++){if(connState.confirmed.has(gi))continue;const gItems=(q.groups[gi].items||[]).slice().sort();if(selArr.length===gItems.length&&selArr.every((it,ii)=>it===gItems[ii])){connState.confirmed.set(gi,true);connState.selected.clear();connState.feedback={type:'ok',msg:`✓ Correcte! "${q.groups[gi].name}"`};if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();return;}}let maxSame=0;for(let gi=0;gi<(q.groups||[]).length;gi++){if(connState.confirmed.has(gi))continue;const gs=new Set(q.groups[gi].items||[]);const same=selArr.filter(it=>gs.has(it)).length;if(same>maxSame)maxSame=same;}connState.feedback={type:'wrong',msg:`✗ ${maxSame} de ${selArr.length} elements en la mateixa categoria`};if(document.getElementById('game-view')?.classList.contains('active'))rerenderCurrent();if(document.getElementById('demo-view')?.classList.contains('active'))renderDemo();}
+function updateSubmitBtn(btnId,rev,q,isRevealedView){const btn=document.getElementById(btnId);if(!btn)return;const interactive=['mcq','true_false','odd_one_out','ordering'];const hasOpts=['picture','audio'].includes(q.type)&&(q.options||[]).length>0;const show=!rev&&!isRevealedView&&(interactive.includes(q.type)||hasOpts);btn.style.display=show?'':'none';const hasAnswer=q.type==='ordering'?!!ordState:!!playerAnswer;btn.disabled=!hasAnswer||!!submitResult;if(submitResult){btn.textContent=submitResult.correct?'✓ Correcte!':'✗ Incorrecte';btn.className='submit-btn'+(submitResult.correct?' done':' wrong-state');}else{btn.textContent='Envia resposta';btn.className='submit-btn';}}
+
+// ─── GAME ─────────────────────────────────────────────────────────────────────
+function renderGame(){
+  // Reset footer buttons in case we're returning from PP/ET mode
+  const _pb=document.getElementById('prev-btn');const _nb=document.getElementById('next-btn');const _rb=document.getElementById('reveal-btn');
+  if(_pb){_pb.style.display='';_pb.textContent='← Ant';_pb.onclick=()=>navigate(-1);}
+  if(_nb){_nb.style.display='';_nb.textContent='Seg →';_nb.onclick=()=>navigate(1);}
+  if(_rb){_rb.onclick=()=>toggleReveal();}
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  if(!state.playEnabled&&!state.currentSessionId){document.getElementById('game-top').innerHTML='<span style="font-size:12px;color:var(--fgd)">🔒 Sessió bloquejada</span>';document.getElementById('game-body').innerHTML='<div class="play-lock"><div class="play-lock-icon">🔒</div><p class="play-lock-title">Sessió bloquejada</p><p class="play-lock-sub">La sessió del joc encara no ha começat. Aneu a <strong>+ Afegeix</strong> per preparar preguntes!</p></div>';document.querySelector('.game-footer').style.visibility='hidden';return;}
+  document.querySelector('.game-footer').style.visibility='';
+  const qs=getGameQs();
+  if(!qs.length){document.getElementById('game-top').innerHTML='';document.getElementById('game-body').innerHTML='<div class="play-lock"><div class="play-lock-icon">📭</div><p class="play-lock-title">Encara no hi ha preguntes</p><p class="play-lock-sub">Afegeix preguntes a la pestanya <strong>+ Afegeix</strong> per começar.</p></div>';return;}
+  if(state.idx>=qs.length)state.idx=0;
+  const q=qs[state.idx],rev=state.revealed;
+  if(q.type==='connections'&&!connState)connState={selected:new Set(),confirmed:new Map(),feedback:null};
+  if(q.type==='ordering'&&!ordState&&!rev)ordState=seededShuffle(q.items_shuffled||[],q.id).slice();
+  const sessName=state.currentSessionId?(state.sessions.find(s=>s.id===state.currentSessionId)?.name||''):'';
+  const backBtn=state.currentSessionId?`<button class="nav-btn" onclick="exitSession()" style="margin-left:auto;font-size:12px;padding:6px 12px;min-height:32px">← ${sessName||'Sortir'}</button>`:'';
+  const teamScore=state.currentSessionId?state.teams.map((t,i)=>rev
+    ?`<button onclick="awardTeam(${i})" style="cursor:pointer;font-size:12px;font-weight:700;padding:4px 10px;border-radius:100px;border:1px solid var(--gld);background:var(--gldd);color:var(--gld);font-family:var(--sans)">${t.name} ${t.score}</button>`
+    :`<span class="pill" style="background:var(--surf3);font-weight:700;cursor:default">${t.name} ${t.score}</span>`
+  ).join(''):'';
+  document.getElementById('game-top').innerHTML=`<span class="q-counter"><strong>${state.idx+1}</strong> / ${qs.length}</span>${teamScore}<span class="pill pill-cat">${q.topic||'—'}</span><span class="pill pill-pts">★ ${q.points||1} pts</span>${q.placeholder?'<span class="pill pill-ph">placeholder</span>':''}${backBtn}`;
+  document.getElementById('game-body').innerHTML=`<div class="q-type-label">${typeLabel(q.type)}</div>${renderBody(q,rev)}${rev?`<div class="ans-section vis"><div class="ans-lbl">Resposta</div><div class="ans-text">${q.answer||''}</div>${q.explanation?`<div class="ans-exp">${q.explanation}</div>`:''}</div>`:'<div class="ans-section"></div>'}`;
+  document.getElementById('prev-btn').disabled=state.idx===0;
+  document.getElementById('next-btn').disabled=state.idx===qs.length-1;
+  const rb=document.getElementById('reveal-btn');rb.textContent=rev?'Amaga la resposta':'Revela la resposta';rb.className='reveal-btn'+(rev?' done':'');
+  updateSubmitBtn('submit-btn',rev,q,false);
+  if(rev&&state.currentSessionId&&state.idx===qs.length-1){document.getElementById('game-top').innerHTML+=`<button class="award-btn" onclick="submitSession()" style="background:var(--grnd);color:var(--grn);border-color:var(--grn);margin-left:auto">✓ Envia sessió</button>`;}
+}
+function toggleReveal(){state.revealed=!state.revealed;if(state.revealed)resetInteractive();save();renderGame();}
+function navigate(dir){const qs=getGameQs();const n=state.idx+dir;if(n<0||n>=qs.length)return;tossClue.delete(qs[n]?.id);state.idx=n;state.revealed=false;resetInteractive();save();renderGame();}
+function awardTeam(i){if(state.teams[i]){state.teams[i].score+=1;save();rerenderCurrent();}}
+function deductTeam(i){if(state.teams[i]&&state.teams[i].score>0){state.teams[i].score-=1;save();rerenderCurrent();}}
+
+// ─── DEMO ─────────────────────────────────────────────────────────────────────
+const tossClue=new Map();
+// ─── SESSION ──────────────────────────────────────────────────────────────────
+const AUTHOR_COLORS=['#5585FF','#3ECCAA','#F0C050','#FF7055','#B088FF','#60D080','#FF9050','#50C0FF'];
+function authorColor(name){const h=(name||'?').split('').reduce((a,c)=>a+c.charCodeAt(0),0);return AUTHOR_COLORS[h%AUTHOR_COLORS.length];}
+
+function buildSessionOrder(){
+  const qs=state.questions.filter(q=>!q.placeholder);
+  const byAuthor={};
+  qs.forEach(q=>{const a=q.creator||'?';if(!byAuthor[a])byAuthor[a]=[];byAuthor[a].push(q);});
+  Object.values(byAuthor).forEach(arr=>arr.sort((a,b)=>(a.seq||9999)-(b.seq||9999)));
+  function toItems(arr){const items=[];let i=0;while(i<arr.length){const grp=arr[i].grp?(arr[i].creator||'?')+'::'+arr[i].grp:null;if(grp){const block=[arr[i]];let j=i+1;while(j<arr.length&&arr[j].grp&&(arr[j].creator||'?')+'::'+arr[j].grp===grp)block.push(arr[j++]);items.push(block);i=j;}else{items.push([arr[i]]);i++;}}return items;}
+  const queues=Object.values(byAuthor).map(arr=>toItems(arr));
+  const result=[];
+  while(queues.some(q=>q.length>0))queues.forEach(q=>{if(q.length>0)result.push(...q.shift());});
+  return result;
+}
+
+let sessionsDraft=[];
+
+function getGameQs(){
+  if(!state.currentSessionId)return state.questions;
+  const sess=state.sessions.find(s=>s.id===state.currentSessionId);
+  if(!sess)return state.questions;
+  const ids=new Set((sess.question_ids||[]).map(String));
+  return state.questions.filter(q=>ids.has(String(q.id)));
+}
+
+function renderSessionList(){
+  const sp=document.getElementById('sess-panel');if(!sp)return;
+  sp.classList.add('vis');
+  document.getElementById('game-top').innerHTML='<span style="font-size:14px;font-weight:600;color:var(--fg)">Sessions del joc</span>';
+  document.getElementById('game-body').innerHTML='';
+  document.querySelector('.game-footer').style.visibility='hidden';
+  sp.innerHTML=`<p style="font-size:13px;color:var(--fgd);margin-bottom:14px">Tria una sessió per jugar:</p>`+state.sessions.map(sess=>{
+    const qs=(sess.question_ids||[]).map(id=>state.questions.find(q=>String(q.id)===String(id))).filter(Boolean);
+    const icons=[...new Set(qs.map(q=>FORMATS.find(f=>f.type===q.type)?.icon||'?'))].slice(0,8).join(' ');
+    const isOpen=!sess.locked;const isDone=sess.submitted;
+    const lockLabel=isDone?'✓ Feta':isOpen?'🔓 Oberta':'🔒 Tancada';
+    const lockClass=isDone?'done':isOpen?'open':'';
+    const typeLabel_={'passapalabra':'🔤 Passapalabra','escollir-tema':'🃏 Escollir tema'}[sess.type]||'';
+    const typeBadge=typeLabel_?`<span style="font-size:11px;color:var(--acc);font-weight:600">${typeLabel_}</span>`:'';
+    return`<div class="sc-card${isOpen?' playable':''}" ${isOpen?`onclick="enterSession('${sess.id}')"`:''}><div class="sc-card-top"><span class="sc-card-name">${sess.name||sess.id}</span>${typeBadge}<button class="sc-lock-btn ${lockClass}" onclick="event.stopPropagation();toggleSessionLock('${sess.id}')">${lockLabel}</button></div><div class="sc-meta"><span>${qs.length} preguntes</span><span class="sc-icons">${icons}</span>${isDone?`<span style="color:var(--grn);font-size:11px">Enviada ${new Date(sess.submitted_at).toLocaleDateString('ca-ES')}</span>`:''}</div></div>`;
+  }).join('');
+}
+
+function enterSession(id){
+  const sess=state.sessions.find(s=>s.id===id);
+  if(!sess||sess.locked)return;
+  state.teams=[{name:'Caca',score:0},{name:'Pollastre',score:0}];
+  try{const ts=JSON.parse(localStorage.getItem(`unich_team_scores_${id}`)||'null');if(ts&&Array.isArray(ts)&&ts.length===2)state.teams=ts;}catch(e){}
+  state.currentSessionId=id;state.idx=0;state.revealed=false;resetInteractive();
+  ppState=null;etState=null;
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  if(sess.type==='passapalabra'){ppState={tried:{},skipped:new Set(),currentId:null,activeTeam:0};renderPassapalabra();}
+  else if(sess.type==='escollir-tema'){etState={picked:new Set(),currentId:null};renderEscollirTema();}
+  else renderGame();
+}
+
+function exitSession(){
+  state.currentSessionId=null;ppState=null;etState=null;
+  renderSessionList();
+}
+
+// ─── PASSAPALABRA ────────────────────────────────────────────────────────────
+function ppPickQuestion(id){
+  if(!ppState||ppState.tried[id])return;
+  ppState.currentId=id;ppState.skipped.delete(id);
+  state.revealed=false;resetInteractive();
+  renderPPQuestion();
+}
+function ppSkip(){
+  if(!ppState||!ppState.currentId)return;
+  ppState.skipped.add(ppState.currentId);ppState.currentId=null;
+  state.revealed=false;resetInteractive();renderPassapalabra();
+}
+function ppReturnToRosco(){
+  if(!ppState)return;ppState.currentId=null;
+  state.revealed=false;resetInteractive();renderPassapalabra();
+}
+function renderPassapalabra(){
+  if(!ppState)return;
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  const qs=getGameQs();
+  const sess=state.sessions.find(s=>s.id===state.currentSessionId);
+  const sessName=sess?.name||'';
+  const backBtn=`<button class="nav-btn" onclick="exitSession()" style="margin-left:auto;font-size:12px;padding:6px 12px;min-height:32px">← ${sessName||'Sortir'}</button>`;
+  const tBtns=state.teams.map((t,i)=>{const a=ppState.activeTeam===i;return`<button onclick="ppState.activeTeam=${i};renderPassapalabra()" style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:100px;border:2px solid ${a?'var(--acc)':'var(--brd)'};background:${a?'var(--accd)':'transparent'};color:${a?'var(--acc)':'var(--fgm)'};font-family:var(--sans);cursor:pointer">${t.name} ${t.score}</button>`;}).join('');
+  document.getElementById('game-top').innerHTML=`<span class="q-counter">Passapalabra</span>${tBtns}${backBtn}`;
+  const tiles=qs.map((q,i)=>{
+    const id=String(q.id);const tried=ppState.tried[id];const skipped=ppState.skipped.has(id);
+    let cls='pp-tile'+(tried?' pp-done':'')+(tried==='correct'?' correct':tried==='wrong'?' wrong':skipped?' skipped':'');
+    const cb=!tried?`onclick="ppPickQuestion('${id}')"`:'' ;
+    const lbl=tried==='correct'?'✓':tried==='wrong'?'✗':skipped?'↻':String(i+1);
+    const title=(q.stem||q.quote||'').replace(/<[^>]*>/g,'').replace(/"/g,'').slice(0,50);
+    return`<div class="${cls}" ${cb} title="${title}">${lbl}</div>`;
+  }).join('');
+  const remaining=qs.filter(q=>!ppState.tried[String(q.id)]).length;
+  const doneCount=Object.keys(ppState.tried).length;
+  document.getElementById('game-body').innerHTML=`<div class="pp-circle">${tiles}</div><p style="font-size:12px;color:var(--fgd);text-align:center;margin-top:4px">${doneCount} contestades · ${ppState.skipped.size} passades · ${remaining} restants</p>${remaining===0&&ppState.skipped.size===0?`<div style="text-align:center;margin-top:12px"><button class="reveal-btn done" onclick="submitSession()">✓ Finalitza sessió</button></div>`:''}`;
+  document.getElementById('prev-btn').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('reveal-btn').style.display='none';
+  document.getElementById('submit-btn').style.display='none';
+}
+function renderPPQuestion(){
+  if(!ppState||!ppState.currentId)return;
+  const qs=getGameQs();const q=qs.find(q=>String(q.id)===ppState.currentId);
+  if(!q){ppState.currentId=null;renderPassapalabra();return;}
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  const rev=state.revealed;
+  if(submitResult&&!ppState.tried[ppState.currentId]){
+    ppState.tried[ppState.currentId]=submitResult.correct?'correct':'wrong';
+    if(submitResult.correct){state.teams[ppState.activeTeam].score+=1;save();}
+  }
+  const tried=ppState.tried[ppState.currentId];
+  const tBtns=state.teams.map((t,i)=>{const a=ppState.activeTeam===i;return`<span class="pill" style="font-weight:700;background:${a?'var(--accd)':'var(--surf3)'};color:${a?'var(--acc)':'var(--fg)'}">${t.name} ${t.score}</span>`;}).join('');
+  document.getElementById('game-top').innerHTML=`${tBtns}<span class="pill pill-cat">${q.topic||'—'}</span><span class="pill pill-pts">★ ${q.points||1} pts</span>`;
+  document.getElementById('game-body').innerHTML=`<div class="q-type-label">${typeLabel(q.type)}</div>${renderBody(q,rev)}${rev?`<div class="ans-section vis"><div class="ans-lbl">Resposta</div><div class="ans-text">${q.answer||''}</div>${q.explanation?`<div class="ans-exp">${q.explanation}</div>`:''}</div>`:'<div class="ans-section"></div>'}`;
+  const prevBtn=document.getElementById('prev-btn');const nextBtn=document.getElementById('next-btn');const revBtn=document.getElementById('reveal-btn');
+  prevBtn.style.display=tried?'none':'';prevBtn.textContent='↻ Passa';prevBtn.disabled=false;prevBtn.onclick=()=>ppSkip();
+  nextBtn.style.display='';nextBtn.textContent='← Rosco';nextBtn.disabled=false;nextBtn.onclick=()=>ppReturnToRosco();
+  revBtn.style.display='';revBtn.textContent=rev?'Amaga la resposta':'Revela la resposta';revBtn.className='reveal-btn'+(rev?' done':'');revBtn.onclick=()=>{state.revealed=!state.revealed;renderPPQuestion();};
+  updateSubmitBtn('submit-btn',rev||!!tried,q,!!tried);
+}
+
+// ─── ESCOLLIR TEMA ────────────────────────────────────────────────────────────
+function etPickQuestion(id){
+  if(!etState||etState.picked.has(id))return;
+  etState.currentId=id;state.revealed=false;resetInteractive();renderETQuestion();
+}
+function etReturnToPanel(){
+  if(!etState)return;
+  if(etState.currentId)etState.picked.add(etState.currentId);
+  etState.currentId=null;state.revealed=false;resetInteractive();renderEscollirTema();
+}
+function renderEscollirTema(){
+  if(!etState)return;
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  const qs=getGameQs();const sess=state.sessions.find(s=>s.id===state.currentSessionId);
+  const sessName=sess?.name||'';
+  if(!etState.currentId){
+    const tBtns=state.teams.map((t,i)=>`<span class="pill" style="background:var(--surf3);font-weight:700">${t.name} ${t.score}</span>`).join('');
+    const backBtn=`<button class="nav-btn" onclick="exitSession()" style="margin-left:auto;font-size:12px;padding:6px 12px;min-height:32px">← ${sessName||'Sortir'}</button>`;
+    document.getElementById('game-top').innerHTML=`<span class="q-counter">Escolliu un tema</span>${tBtns}${backBtn}`;
+    const tiles=qs.map(q=>{
+      const id=String(q.id);const done=etState.picked.has(id);
+      const tp=inferTopic(q);const topicName=tp.set||tp.inferred||q.topic||'—';
+      const emoji=TOPIC_EMOJIS[topicName]||'❓';
+      return`<div class="et-tile${done?' et-done':''}" ${!done?`onclick="etPickQuestion('${id}')"`:''}><div class="et-tile-emoji">${emoji}</div><div class="et-tile-name">${topicName}</div></div>`;
+    }).join('');
+    const remaining=qs.filter(q=>!etState.picked.has(String(q.id))).length;
+    document.getElementById('game-body').innerHTML=`<div class="et-panel">${tiles}</div>${!remaining?`<div style="text-align:center;padding:12px"><button class="reveal-btn done" onclick="submitSession()">✓ Finalitza sessió</button></div>`:''}`;
+    document.getElementById('prev-btn').style.display='none';
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('reveal-btn').style.display='none';
+    document.getElementById('submit-btn').style.display='none';
+  } else {renderETQuestion();}
+}
+function renderETQuestion(){
+  if(!etState||!etState.currentId)return;
+  const qs=getGameQs();const q=qs.find(q=>String(q.id)===etState.currentId);
+  if(!q){etState.currentId=null;renderEscollirTema();return;}
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  const rev=state.revealed;
+  const tBtns=state.teams.map((t,i)=>rev
+    ?`<button onclick="awardTeam(${i})" style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:100px;border:1px solid var(--gld);background:var(--gldd);color:var(--gld);font-family:var(--sans);cursor:pointer">${t.name} ${t.score}</button>`
+    :`<span class="pill" style="background:var(--surf3);font-weight:700">${t.name} ${t.score}</span>`
+  ).join('');
+  document.getElementById('game-top').innerHTML=`${tBtns}<span class="pill pill-cat">${q.topic||'—'}</span><span class="pill pill-pts">★ ${q.points||1} pts</span>`;
+  document.getElementById('game-body').innerHTML=`<div class="q-type-label">${typeLabel(q.type)}</div>${renderBody(q,rev)}${rev?`<div class="ans-section vis"><div class="ans-lbl">Resposta</div><div class="ans-text">${q.answer||''}</div>${q.explanation?`<div class="ans-exp">${q.explanation}</div>`:''}</div>`:'<div class="ans-section"></div>'}`;
+  const prevBtn=document.getElementById('prev-btn');const nextBtn=document.getElementById('next-btn');const revBtn=document.getElementById('reveal-btn');
+  prevBtn.style.display='none';
+  nextBtn.style.display='';nextBtn.textContent='← Panell';nextBtn.disabled=false;nextBtn.onclick=()=>etReturnToPanel();
+  revBtn.style.display='';revBtn.textContent=rev?'Amaga la resposta':'Revela la resposta';revBtn.className='reveal-btn'+(rev?' done':'');revBtn.onclick=()=>{state.revealed=!state.revealed;renderETQuestion();};
+  updateSubmitBtn('submit-btn',rev,q,false);
+}
+
+async function toggleSessionLock(id){
+  const sess=state.sessions.find(s=>s.id===id);if(!sess)return;
+  const newLocked=!sess.locked;
+  try{
+    await fetch(`/api/sessions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({locked:newLocked})});
+    sess.locked=newLocked;
+    const sessView=document.getElementById('session-view');
+    if(sessView?.classList.contains('active'))renderSessionsView();else renderSessionList();
+  }catch(e){alert('Error en canviar l\'estat.');}
+}
+
+async function submitSession(){
+  const id=state.currentSessionId;if(!id)return;
+  const sess=state.sessions.find(s=>s.id===id);if(!sess)return;
+  if(!confirm('Enviar la sessió i calcular les puntuacions?'))return;
+  try{
+    await fetch(`/api/sessions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({submitted:true,submitted_at:new Date().toISOString()})});
+    sess.submitted=true;sess.submitted_at=new Date().toISOString();
+    save();exitSession();
+  }catch(e){alert('Error en enviar la sessió.');}
+}
+
+function autoSplitSessions(){
+  const ordered=buildSessionOrder();
+  const conns=ordered.filter(q=>q.type==='connections');
+  const others=ordered.filter(q=>q.type!=='connections');
+  sessionsDraft=[];
+  for(let i=0;i<others.length;i+=30){
+    const chunk=others.slice(i,i+30);
+    const n=sessionsDraft.length+1;
+    sessionsDraft.push({id:`sess-${Date.now()}-${n}`,name:`Sessió ${n}`,questions:chunk});
+  }
+  if(conns.length){
+    sessionsDraft.push({id:`sess-${Date.now()}-conn`,name:'Connexions',questions:conns});
+  }
+  if(!sessionsDraft.length){
+    const sv=document.getElementById('sess-list');if(sv)sv.innerHTML='<p style="color:var(--fgd);font-size:14px">No hi ha preguntes per dividir. Afegeix preguntes primer.</p>';
+    return;
+  }
+  renderSessionsView();
+}
+
+function sessSetPtsDraft(si,qi,val){
+  if(sessionsDraft[si]&&sessionsDraft[si].questions[qi])sessionsDraft[si].questions[qi].points=parseInt(val)||0;
+}
+
+const TOPIC_CHECKS=[
+  [/music|song|composer|piano|jazz|britney|beatles|ravel|cançó|compositor|àudio|cants d'ocell/i,'Música'],
+  [/film|cinema|movie|actor|actress|director|pel·lícula|fotogram|oscar|terry gilliam/i,'Cinema'],
+  [/paint|art|magritte|picasso|munch|da vinci|pintura|museu/i,'Art'],
+  [/sport|olympic|athlete|esport|olímpic|medalles|phelps|biles|craviotto/i,'Esports'],
+  [/game|zelda|nintendo|videojoc|snes|gameboy/i,'Videojocs'],
+  [/gastron|food|formatge|cuina|cervesa|vi\b|recipe|albergínia|arròs|brunoise|sàlvia/i,'Gastronomia'],
+  [/napoleon|bastille|robespierre|revoluc|guerra|war\b|wwi|wwii|história/i,'Història'],
+  [/geograph|country|capital|continent|geografia|país|riu|mar\b/i,'Geografia'],
+  [/literatur|book|novel|poem|literatura|llibre|autor/i,'Literatura'],
+  [/biolog|chemi|physic|psicolog|neurona|malaltia|cervell|narval|ocell|bacterium|drapetomania/i,'Ciències'],
+  [/grec|mite|mitolog|zeus|atenes|delfos|asclepi|cèrber/i,'Mitologia'],
+  [/ordre de magnitud|10\^|alvèol|batecs del cor|cabells|maduixa|gota de pluja/i,'Magnituds'],
+  [/grup|emili|maria\b|tere\b|mikel\b|adrià\b|mercè\b|jordina\b|ramon\b|uri\b/i,'El grup'],
+  [/llengua|idioma|basc|esperanto|txec|llatí|gramàtic/i,'Lingüística'],
+];
+function inferTopicFromContent(q){
+  const t=((q.stem||q.quote||'')+' '+(q.topic||'')).replace(/<[^>]*>/g,'').toLowerCase();
+  for(const[re,label]of TOPIC_CHECKS)if(re.test(t))return label;
+  return null;
+}
+function inferTopic(q){
+  const set=!q.placeholder&&q.topic?q.topic:null;
+  const inferred=inferTopicFromContent(q);
+  return{set,inferred:inferred&&inferred!==set?inferred:null};
+}
+function addNewSession(){
+  sessionsDraft.push({id:`sess-${Date.now()}`,name:`Sessió ${sessionsDraft.length+1}`,questions:[]});
+  renderSessionsView();
+}
+function mergeSessions(si,targetSi){
+  targetSi=parseInt(targetSi);if(isNaN(targetSi)||targetSi===si)return;
+  const qs=sessionsDraft[si].questions.splice(0);
+  sessionsDraft[targetSi].questions.push(...qs);
+  sessionsDraft.splice(si,1);
+  renderSessionsView();
+}
+
+const sessExpandedIds=new Set();
+let sessHideQs=false;
+function toggleSessHide(){sessHideQs=!sessHideQs;const btn=document.getElementById('sess-hide-btn');if(btn)btn.textContent=sessHideQs?'👁 Mostra':'👁 Amaga';if(sessHideQs)sessExpandedIds.clear();renderSessionsView();}
+function sessToggleExpand(qId){if(sessHideQs)return;if(sessExpandedIds.has(qId))sessExpandedIds.delete(qId);else sessExpandedIds.add(qId);renderSessionsView();}
+function renderBodyPreview(q){const pa=playerAnswer,sr=submitResult,cs=connState,os=ordState;playerAnswer=null;submitResult=null;connState=null;ordState=null;const html=renderBody(q,false);playerAnswer=pa;submitResult=sr;connState=cs;ordState=os;return html;}
+function sessMove(si,qi,dir){
+  const sess=sessionsDraft[si];if(!sess)return;
+  const nqi=qi+dir;
+  if(nqi>=0&&nqi<sess.questions.length){[sess.questions[qi],sess.questions[nqi]]=[sess.questions[nqi],sess.questions[qi]];}
+  else if(dir===-1&&si>0){const q=sess.questions.splice(qi,1)[0];sessionsDraft[si-1].questions.push(q);}
+  else if(dir===1&&si<sessionsDraft.length-1){const q=sess.questions.splice(qi,1)[0];sessionsDraft[si+1].questions.unshift(q);}
+  else return;
+  renderSessionsView();
+}
+function sessMoveToSess(si,qi,targetSi){
+  targetSi=parseInt(targetSi);if(isNaN(targetSi)||targetSi===si)return;
+  const q=sessionsDraft[si].questions.splice(qi,1)[0];
+  if(q)sessionsDraft[targetSi].questions.push(q);
+  renderSessionsView();
+}
+
+function renderSessionsView(){
+  const sv=document.getElementById('sess-list');if(!sv)return;
+  const statusEl=document.getElementById('sess-status');
+  const pubCount=sessionsDraft.length?sessionsDraft.filter(s=>state.sessions.some(ss=>ss.id===s.id)).length:state.sessions.length;
+  if(pubCount){statusEl.textContent=`Publicades ${pubCount}${sessionsDraft.length?'/'+sessionsDraft.length:''} sessions`;statusEl.className='sess-status pub';}
+  else{statusEl.textContent='No publicat';statusEl.className='sess-status';}
+  if(!sessionsDraft.length){sv.innerHTML='<p style="color:var(--fgd);font-size:14px">Clica "⊕ Auto-split" per dividir les preguntes en sessions automàticament.</p>';return;}
+  sv.innerHTML=sessionsDraft.map((sess,si)=>{
+    const icons=sess.questions.map(q=>FORMATS.find(f=>f.type===q.type)?.icon||'?');
+    const globalOff=sessionsDraft.slice(0,si).reduce((s,ss)=>s+ss.questions.length,0);
+    const rows=sess.questions.map((q,qi)=>{
+      const fmt=FORMATS.find(f=>f.type===q.type);
+      const icon=(fmt?.icon||'?')+' '+(fmt?.name||q.type);
+      const stem=(q.stem||q.quote||'').replace(/<[^>]*>/g,'').slice(0,70)||'—';
+      const expanded=!sessHideQs&&sessExpandedIds.has(q.id);
+      const isFirst=qi===0&&si===0;
+      const isLast=qi===sess.questions.length-1&&si===sessionsDraft.length-1;
+      const moveSel=sessionsDraft.length>1?`<select class="sess-move-sel" onchange="sessMoveToSess(${si},${qi},this.value)" title="Mou a sessió"><option value="">⇒</option>${sessionsDraft.map((s,tsi)=>tsi!==si?`<option value="${tsi}">${s.name||`S${tsi+1}`}</option>`:'').join('')}</select>`:'';
+      const stemDisplay=sessHideQs?'••••••':stem;
+      const expandPreview=expanded?`<div class="sess-expand" style="pointer-events:none">${renderBodyPreview(q)}</div>`:'';
+      const grpBadge=q.grp?`<span class="sess-grp">${q.grp}</span>`:'';
+      const tp=inferTopic(q);
+      const topicBadge=(tp.set?`<span class="sess-topic">${tp.set}</span>`:'')+(tp.inferred?`<span class="sess-topic inferred">${tp.inferred}</span>`:'');
+      return`<div><div class="sess-item-row"><div class="reorder-btns"><button class="reorder-btn"${isFirst?' disabled':''} onclick="sessMove(${si},${qi},-1)">▲</button><button class="reorder-btn"${isLast?' disabled':''} onclick="sessMove(${si},${qi},1)">▼</button></div><span class="sess-num">${globalOff+qi+1}</span><span class="sess-creator" style="background:${authorColor(q.creator||'?')}22;color:${authorColor(q.creator||'?')}">${q.creator||'?'}</span><span class="sess-type">${icon}</span>${topicBadge}<span class="sess-stem"${!sessHideQs?` onclick="sessToggleExpand(${q.id})"`:''}>${sessHideQs?'':expanded?'▾ ':'▸ '}${stemDisplay}</span>${grpBadge}<input class="sess-pts" type="number" min="0" max="99" value="${q.points??1}" title="Punts" oninput="sessSetPtsDraft(${si},${qi},this.value)">${moveSel}</div>${expandPreview}</div>`;
+    }).join('');
+    const pubSess=state.sessions.find(s=>s.id===sess.id);
+    const isPub=!!pubSess;
+    const isLocked=pubSess?pubSess.locked:true;
+    const pubBadge=isPub?`<span style="font-size:11px;color:var(--grn);font-weight:600">✓ Publicada</span>`:'';
+    const lockBtn=isPub?`<button class="nav-btn" onclick="toggleSessionLock('${sess.id}')" style="font-size:11px;padding:4px 10px;min-height:28px">${isLocked?'🔒 Desbloqueja':'🔓 Bloqueja'}</button>`:'';
+    const unpubBtn=isPub?`<button class="nav-btn" onclick="unpublishOneSession(${si})" style="font-size:11px;padding:4px 10px;min-height:28px;color:var(--red);border-color:var(--red)">↓ Despublica</button>`:'';
+    const mergeSel=sessionsDraft.length>1?`<select class="sess-move-sel" onchange="mergeSessions(${si},this.value)" title="Fusiona amb..."><option value="">⇔ Fusiona</option>${sessionsDraft.map((s,tsi)=>tsi!==si?`<option value="${tsi}">${s.name||`S${tsi+1}`}</option>`:'').join('')}</select>`:'';
+    const delBtn=!isPub?`<button class="nav-btn" onclick="if(confirm('Elimina aquesta sessió?'))sessionsDraft.splice(${si},1),renderSessionsView()" style="font-size:11px;padding:4px 10px;min-height:28px;color:var(--red);border-color:var(--red)">✕</button>`:'';
+    const sessTypeSel=`<select class="sess-move-sel" onchange="sessionsDraft[${si}].type=this.value" title="Tipus de sessió" style="font-size:11px"><option value="normal"${(!sess.type||sess.type==='normal')?' selected':''}>Normal</option><option value="passapalabra"${sess.type==='passapalabra'?' selected':''}>Passapalabra</option><option value="escollir-tema"${sess.type==='escollir-tema'?' selected':''}>Escollir tema</option></select>`;
+    return`<div class="sb-sess"><div class="sb-sess-top"><input class="sb-sess-name-inp" value="${sess.name}" oninput="sessionsDraft[${si}].name=this.value">${sessTypeSel}<span class="sb-sess-count">${sess.questions.length} preguntes</span>${pubBadge}${mergeSel}${lockBtn}${unpubBtn}${delBtn}<button class="nav-btn" onclick="publishOneSession(${si})" style="font-size:11px;padding:4px 10px;min-height:28px;margin-left:${isPub?'0':'auto'}">↑ Publica</button></div><div class="sb-type-row">${[...new Set(icons)].join(' ')}</div><div style="margin-top:8px">${rows}</div></div>`;
+  }).join('');
+}
+
+async function publishOneSession(si){
+  const sess=sessionsDraft[si];if(!sess||!sess.questions.length){alert('La sessió no té preguntes.');return;}
+  const ptsUpdates=sess.questions.map(q=>({id:q.id,points:q.points}));
+  const sessionObj={id:sess.id,name:sess.name,question_ids:sess.questions.map(q=>q.id),locked:true,submitted:false,submitted_at:null};
+  try{
+    await fetch('/api/questions/batch',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(ptsUpdates)});
+    ptsUpdates.forEach(u=>{const q=state.questions.find(q=>String(q.id)===String(u.id));if(q)q.points=u.points;});
+    const existing=await fetch('/api/sessions').then(r=>r.json());
+    const arr=Array.isArray(existing)?existing:[];
+    const idx=arr.findIndex(s=>s.id===sess.id);
+    if(idx>=0)arr[idx]=sessionObj;else arr.push(sessionObj);
+    const r=await fetch('/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arr)});
+    const d=await r.json();
+    if(d.ok){state.sessions=arr;renderSessionsView();}
+  }catch(e){alert('Error en publicar la sessió.');}
+}
+
+async function unpublishOneSession(si){
+  const sess=sessionsDraft[si];if(!sess)return;
+  try{
+    const existing=await fetch('/api/sessions').then(r=>r.json());
+    const arr=(Array.isArray(existing)?existing:[]).filter(s=>s.id!==sess.id);
+    const r=await fetch('/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arr)});
+    const d=await r.json();
+    if(d.ok){state.sessions=arr;renderSessionsView();}
+  }catch(e){alert('Error en despublicar la sessió.');}
+}
+
+async function publishSessions(){
+  if(!sessionsDraft.length){autoSplitSessions();}
+  if(!sessionsDraft.length){alert('No hi ha preguntes per publicar.');return;}
+  const ptsUpdates=sessionsDraft.flatMap(s=>s.questions.map(q=>({id:q.id,points:q.points})));
+  const sessions=sessionsDraft.map(s=>({id:s.id,name:s.name,question_ids:s.questions.map(q=>q.id),locked:true,submitted:false,submitted_at:null}));
+  try{
+    await fetch('/api/questions/batch',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(ptsUpdates)});
+    ptsUpdates.forEach(u=>{const q=state.questions.find(q=>String(q.id)===String(u.id));if(q)q.points=u.points;});
+    const r=await fetch('/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sessions)});
+    const d=await r.json();
+    if(d.ok){state.sessions=sessions;state.currentSessionId=null;renderSessionsView();}
+  }catch(e){alert('Error en publicar les sessions.');}
+}
+
+function applySession(){
+  if(!state.session||!state.session.ids)return;
+  const ids=state.session.ids.map(String);
+  const ordered=ids.map(id=>state.questions.find(q=>String(q.id)===id)).filter(Boolean);
+  const inSet=new Set(ids);
+  const extra=state.questions.filter(q=>!inSet.has(String(q.id)));
+  state.questions=[...ordered,...extra];
+}
+
+// ─── DEMO REORDER ─────────────────────────────────────────────────────────────
+let demoReordering=false;
+let reorderData=[];
+
+function toggleReorder(){
+  demoReordering=!demoReordering;
+  document.getElementById('demo-reorder').style.display=demoReordering?'flex':'none';
+  document.getElementById('demo-player').style.display=demoReordering?'none':'';
+  document.getElementById('demo-reorder-toggle').textContent=demoReordering?'◎ Previsualitza':'⇅ Ordre';
+  if(demoReordering){reorderData=[];renderReorderList();}
+}
+
+function renderReorderList(){
+  if(!reorderData.length){
+    reorderData=getDemoQs().slice().sort((a,b)=>(a.seq||9999)-(b.seq||9999)).map((q,i)=>({id:q.id,seq:i+1,grp:q.grp||''}));
+  }
+  const list=document.getElementById('reorder-list');if(!list)return;
+  list.innerHTML=reorderData.map((item,i)=>{
+    const q=state.questions.find(q=>String(q.id)===String(item.id));if(!q)return'';
+    const icon=FORMATS.find(f=>f.type===q.type)?.icon||q.type;
+    const stem=(q.stem||'').replace(/<[^>]*>/g,'').slice(0,55);
+    return`<div class="reorder-item"><div class="reorder-btns"><button class="reorder-btn"${i===0?' disabled':''} onclick="reorderMove(${i},-1)">↑</button><button class="reorder-btn"${i===reorderData.length-1?' disabled':''} onclick="reorderMove(${i},1)">↓</button></div><span class="reorder-type">${icon}</span><span class="reorder-stem">${stem}</span><input class="reorder-grp-inp" placeholder="Grup" value="${item.grp||''}" title="Etiqueta de grup (opcional)" oninput="reorderData[${i}].grp=this.value.trim()"></div>`;
+  }).join('');
+}
+
+function reorderMove(idx,dir){
+  const n=idx+dir;if(n<0||n>=reorderData.length)return;
+  [reorderData[idx],reorderData[n]]=[reorderData[n],reorderData[idx]];
+  reorderData.forEach((item,i)=>item.seq=i+1);
+  renderReorderList();
+}
+
+async function saveAuthorOrder(){
+  const statusEl=document.getElementById('reorder-status');
+  if(statusEl)statusEl.textContent='Desant...';
+  try{
+    const updates=reorderData.map(item=>({id:item.id,seq:item.seq,grp:item.grp||null}));
+    const r=await fetch('/api/questions/batch',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(updates)});
+    const d=await r.json();
+    if(d.ok){
+      updates.forEach(u=>{const q=state.questions.find(q=>String(q.id)===String(u.id));if(q){q.seq=u.seq;if(u.grp)q.grp=u.grp;else delete q.grp;}});
+      if(statusEl){statusEl.textContent='✓ Ordre desat';setTimeout(()=>{if(statusEl)statusEl.textContent='';},2000);}
+    }
+  }catch(e){if(statusEl)statusEl.textContent='Error en desar';}
+}
+
+function matchModeChange(){const isAud=document.querySelector('input[name="fmatch-mode"]:checked')?.value==='audio';document.querySelectorAll('#f-pairs .fpair-audio').forEach(el=>{el.style.display=isAud?'':'none';});document.querySelectorAll('#f-pairs .fp-r').forEach(el=>{el.placeholder=isAud?'(no cal)':el.placeholder.replace('(no cal)','Correspondència');});}
+function addPair(){const c=document.getElementById('f-pairs');if(!c)return;const n=c.querySelectorAll('.fpair-row').length+1;const isAud=document.querySelector('input[name="fmatch-mode"]:checked')?.value==='audio';const d=document.createElement('div');d.className='fpair-row';d.innerHTML=`<div class="fpair"><input class="fi fp-l" placeholder="Terme ${n}" oninput="up()"><span class="fpair-sep">→</span><input class="fi fp-r" placeholder="Correspondència ${n}" oninput="up()"><button type="button" class="pair-del-btn" onclick="removePair(this)" title="Elimina">✕</button></div><div class="fg fpair-audio" style="display:${isAud?'block':'none'};padding-left:0"><input type="file" class="fi" accept="audio/*" onchange="uploadPairFile(this)"><input class="fi fp-url" placeholder="URL àudio (s'omple en pujar)" oninput="up()" style="margin-top:4px"></div>`;c.appendChild(d);}
+function removePair(btn){const row=btn.closest('.fpair-row');if(row&&document.querySelectorAll('#f-pairs .fpair-row').length>1)row.remove();up();}
+function addMcqOption(){const c=document.getElementById('f-mcq-options');if(!c)return;const n=c.querySelectorAll('.mcq-opt-row').length;const letter=String.fromCharCode(65+n);const d=document.createElement('div');d.className='mcq-opt-row';d.style.cssText='display:flex;gap:5px;align-items:flex-start;margin-bottom:5px';d.innerHTML=`<span class="mcq-opt-lbl" style="width:16px;padding-top:11px;font-size:11px;font-weight:700;color:var(--fgd);flex-shrink:0">${letter}</span><textarea class="fi" rows="2" placeholder="Opció ${letter}" oninput="up()" style="flex:1"></textarea><label class="frad" style="flex-shrink:0;white-space:nowrap;margin-top:8px"><input type="radio" name="fcor" value="${letter}" onchange="up()"> ✓</label><button type="button" class="pair-del-btn" onclick="removeMcqOption(this)" style="margin-top:4px" title="Elimina">✕</button>`;c.appendChild(d);}
+function removeMcqOption(btn){const c=document.getElementById('f-mcq-options');const row=btn.closest('.mcq-opt-row');if(row&&c&&c.querySelectorAll('.mcq-opt-row').length>2)row.remove();c.querySelectorAll('.mcq-opt-row').forEach((r,i)=>{const letter=String.fromCharCode(65+i);const lbl=r.querySelector('.mcq-opt-lbl');if(lbl)lbl.textContent=letter;const radio=r.querySelector('input[type="radio"]');if(radio)radio.value=letter;});up();}
+function addOddItem(){const c=document.getElementById('f-odd-items');if(!c)return;const n=c.querySelectorAll('.odd-item-row').length;const d=document.createElement('div');d.className='odd-item-row';d.style.cssText='display:flex;gap:5px;align-items:center;margin-bottom:5px';d.innerHTML=`<input class="fi" placeholder="Element ${n+1}" oninput="up()" style="flex:1"><label class="frad" style="flex-shrink:0;white-space:nowrap"><input type="radio" name="fodd" value="${n}" onchange="up()"> Intrús</label><button type="button" class="pair-del-btn" onclick="removeOddItem(this)" title="Elimina">✕</button>`;c.appendChild(d);}
+function removeOddItem(btn){const c=document.getElementById('f-odd-items');const row=btn.closest('.odd-item-row');if(row&&c&&c.querySelectorAll('.odd-item-row').length>2)row.remove();c.querySelectorAll('.odd-item-row').forEach((r,i)=>{const radio=r.querySelector('input[type="radio"]');if(radio)radio.value=i;});up();}
+function addOrdItem(){const c=document.getElementById('f-ord-items');if(!c)return;const n=c.querySelectorAll('.ord-item-row').length+1;const d=document.createElement('div');d.className='ord-item-row';d.style.cssText='display:flex;gap:5px;align-items:center;margin-bottom:5px';d.innerHTML=`<span class="ord-num" style="width:18px;font-size:11px;font-weight:700;color:var(--fgd);flex-shrink:0;text-align:center">${n}</span><input class="fi" placeholder="Element ${n}" oninput="up()" style="flex:3"><input class="fi" placeholder="Etiqueta (p.ex. 1789)" oninput="up()" style="flex:1"><button type="button" class="pair-del-btn" onclick="removeOrdItem(this)" title="Elimina">✕</button>`;c.appendChild(d);}
+function removeOrdItem(btn){const c=document.getElementById('f-ord-items');const row=btn.closest('.ord-item-row');if(row&&c&&c.querySelectorAll('.ord-item-row').length>2)row.remove();c.querySelectorAll('.ord-item-row').forEach((r,i)=>{const num=r.querySelector('.ord-num');if(num)num.textContent=i+1;});up();}
+function addBlank(){const c=document.getElementById('f-blanks');if(!c)return;const n=c.children.length+1;const d=document.createElement('div');d.className='fg';d.innerHTML=`<label class="fl">Resposta {${n}}</label><input class="fi" id="f-b${n}" placeholder="Resposta per a {${n}} (si cal)" oninput="up()">`;c.appendChild(d);}
+function tossNext(id){const q=state.questions.find(q=>q.id===id);const cur=tossClue.get(id)||1;if(cur<(q?.clues||[]).length)tossClue.set(id,cur+1);renderGame();renderDemo();}
+let demoIdx=0,demoRev=false;
+function demoStep(d){const qs=getDemoQs();demoIdx=Math.max(0,Math.min(qs.length-1,demoIdx+d));demoRev=false;resetInteractive();renderDemo();}
+function demoToggleReveal(){demoRev=!demoRev;if(demoRev)resetInteractive();renderDemo();}
+function demoEdit(){const qs=getDemoQs();if(qs[demoIdx])editQuestion(qs[demoIdx].id);}
+async function demoDel(){
+  const qs=getDemoQs();if(!qs[demoIdx])return;
+  if(!confirm('Eliminar aquesta pregunta?'))return;
+  const id=qs[demoIdx].id;
+  try{
+    await fetch(`/api/questions/${id}`,{method:'DELETE'});
+    const fresh=await fetch('/api/questions').then(r=>r.json());
+    state.questions=Array.isArray(fresh)?fresh:state.questions;
+    demoIdx=Math.max(0,demoIdx-1);demoRev=false;
+    renderDemo();renderMyQuestions();
+  }catch(e){alert('Error en eliminar.');}
+}
+function getDemoQs(){
+  const typeFilter=document.getElementById('demo-filter').value;
+  let qs=state.questions.filter(q=>typeFilter==='all'||q.type===typeFilter);
+  return qs.filter(q=>(q.creator||'').toLowerCase()===(state.me||'').toLowerCase());
+}
+function buildDemoFilter(){
+  const sel=document.getElementById('demo-filter');
+  const types=[...new Set(state.questions.map(q=>q.type))];
+  types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=typeLabel(t);sel.appendChild(o);});
+}
+function renderDemo(){
+  const qs=getDemoQs();
+  const body=document.getElementById('demo-body');
+  const info=document.getElementById('demo-nav-info');
+  const prev=document.getElementById('demo-prev');
+  const next=document.getElementById('demo-next');
+  const revBtn=document.getElementById('demo-reveal-btn');
+  if(!qs.length){
+    if(body)body.innerHTML='<p style="color:var(--fgd);font-size:13px;padding:20px;font-style:italic">Encara no tens preguntes — afegeix-ne a la pestanya + Afegeix.</p>';
+    if(info)info.textContent='0 / 0';
+    if(prev)prev.disabled=true;if(next)next.disabled=true;
+    return;
+  }
+  demoIdx=Math.min(demoIdx,qs.length-1);
+  const q=qs[demoIdx];
+  if(q.type==='connections'&&!connState)connState={selected:new Set(),confirmed:new Map(),feedback:null};
+  if(q.type==='ordering'&&!ordState&&!demoRev)ordState=seededShuffle(q.items_shuffled||[],q.id).slice();
+  if(prev)prev.disabled=demoIdx===0;
+  if(next)next.disabled=demoIdx===qs.length-1;
+  if(info)info.innerHTML=`<strong>${demoIdx+1}/${qs.length}</strong> · <span style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">${typeLabel(q.type)}</span> · ${q.topic||'—'}`;
+  if(body)body.innerHTML=`<div class="q-type-label">${typeLabel(q.type)}</div>${renderBody(q,demoRev)}${demoRev?`<div class="ans-section vis"><div class="ans-lbl">Resposta</div><div class="ans-text">${q.answer||''}</div>${q.explanation?`<div class="ans-exp">${q.explanation}</div>`:''}</div>`:'<div class="ans-section"></div>'}`;
+  if(revBtn){revBtn.textContent=demoRev?'Amaga la resposta':'Revela la resposta';revBtn.className='reveal-btn'+(demoRev?' done':'');}
+  updateSubmitBtn('demo-submit-btn',demoRev,q,false);
+}
+
+// ─── ADD / FORM EDITOR ────────────────────────────────────────────────────────
+let activeFmt=null;
+function buildFmtGrid(){
+  const grid=document.getElementById('fmt-grid');
+  FORMATS.forEach(f=>{
+    const card=document.createElement('div');card.className='fmt-card';
+    card.innerHTML=`<div class="fmt-icon">${f.icon}</div><div class="fmt-name">${f.name}</div><div class="fmt-cat">${f.cat}</div>`;
+    card.onclick=()=>selectFmt(f,card);grid.appendChild(card);
+  });
+}
+function selectFmt(f,card){
+  editingId=null;
+  document.querySelectorAll('.fmt-card').forEach(c=>c.classList.remove('active'));card.classList.add('active');activeFmt=f;
+  document.getElementById('form-title').textContent=f.name;
+  const pane=document.getElementById('editor-pane');pane.classList.add('vis');
+  const fields=document.getElementById('form-fields');
+  const common=`<div class="fr"><div class="fg"><label class="fl">Creador/a *</label><input class="fi" id="f-creator" value="${state.me||''}" placeholder="El teu nom" oninput="up()"></div><div class="fg"><label class="fl">Tema *</label><input class="fi" id="f-topic" placeholder="p. ex. Biologia" oninput="up()"></div></div><div class="fr"><div class="fg"><label class="fl">Dificultat</label><select class="fi" id="f-diff" onchange="up()"><option value="easy">Fàcil</option><option value="medium" selected>Mitjà</option><option value="hard">Difícil</option></select></div><div class="fg"><label class="fl">Punts</label><input class="fi" type="number" id="f-pts" value="2" min="1" max="20" oninput="up()"></div></div>`;
+  fields.innerHTML=common+(TYPE_FORMS[f.type]||'')+'<button class="add-q-btn" onclick="addQuestion()">Desa la pregunta</button><div class="add-result" id="add-result"></div>';
+  const ex=DEFAULTS.find(d=>d.type===f.type);
+  if(ex)fillFormFromQuestion(ex);
+  updatePreview();
+}
+
+const gv=id=>(document.getElementById(id)?.value||'').trim();
+const gi=id=>parseInt(document.getElementById(id)?.value||'0')||0;
+const gc=name=>document.querySelector(`input[name="${name}"]:checked`)?.value||'';
+
+function computeWordleGuess(guess,answer){
+  const g=guess.toUpperCase().split(''),a=answer.toUpperCase().split('');
+  const res=Array(5).fill('absent'),au=Array(5).fill(false),gu=Array(5).fill(false);
+  g.forEach((c,i)=>{if(c===a[i]){res[i]='correct';au[i]=true;gu[i]=true;}});
+  g.forEach((c,i)=>{if(gu[i])return;const j=a.findIndex((ac,ai)=>!au[ai]&&ac===c);if(j>=0){res[i]='present';au[j]=true;}});
+  return g.map((c,i)=>({char:c,state:res[i]}));
+}
+function formToQuestion(){
+  if(!activeFmt)return null;
+  const type=activeFmt.type;
+  const q={type,creator:gv('f-creator'),topic:gv('f-topic'),difficulty:gv('f-diff')||'medium',points:parseInt(gv('f-pts'))||2,id:Date.now()};
+  switch(type){
+    case 'mcq':{q.stem=gv('f-stem');const rows=[...document.querySelectorAll('#f-mcq-options .mcq-opt-row')];q.options=rows.map((row,i)=>{const letter=String.fromCharCode(65+i);const ta=row.querySelector('textarea');return{id:letter,t:(ta?.value||'').trim()};}).filter(o=>o.t);q.correct=gc('fcor');const cor=q.options.find(o=>o.id===q.correct);q.answer=cor?cor.t:q.correct;q.explanation=gv('f-exp');break;}
+    case 'quote':{q.stem=gv('f-stem');q.quote=gv('f-quote')||undefined;q.answer=gv('f-ans');q.explanation=gv('f-exp');break;}
+    case 'true_false':{q.stem=gv('f-stem');const v=gc('ftf');q.correct=v==='true';q.answer=v==='true'?'True':'False';q.explanation=gv('f-exp');break;}
+    case 'fill_blank':{q.stem=gv('f-stem');q.blanks=[];let bi=1;while(document.getElementById('f-b'+bi)){const a=gv('f-b'+bi);if(a)q.blanks.push({pos:bi,ans:a});bi++;}q.answer=q.blanks.map(b=>b.ans).join(' · ');q.explanation=gv('f-exp');break;}
+    case 'toss_up':{q.stem='Starter for ten:';q.clues=[gv('f-c1'),gv('f-c2'),gv('f-c3')].filter(Boolean);q.answer=gv('f-ans');q.explanation=gv('f-exp');break;}
+    case 'bonus':{q.stem=gv('f-stem');q.questions=[{lbl:'(a)',stem:gv('f-q1'),ans:gv('f-a1'),pts:5},{lbl:'(b)',stem:gv('f-q2'),ans:gv('f-a2'),pts:5},{lbl:'(c)',stem:gv('f-q3'),ans:gv('f-a3'),pts:5}].filter(bq=>bq.stem);q.points=q.questions.length*5;q.answer=q.questions.map(bq=>`${bq.lbl} ${bq.ans}`).join(' · ');break;}
+    case 'picture':{q.stem=gv('f-stem');q.image_url=gv('f-url')||null;q.image_desc=gv('f-desc');q.explanation=gv('f-exp');const pOpts=[{id:'A',t:gv('f-oa')},{id:'B',t:gv('f-ob')},{id:'C',t:gv('f-oc')},{id:'D',t:gv('f-od')}].filter(o=>o.t);if(pOpts.length){q.options=pOpts;q.correct=document.querySelector('input[name="fcor"]:checked')?.value||'A';}else{delete q.options;delete q.correct;}q.answer=gv('f-ans');break;}
+    case 'audio':{q.stem=gv('f-stem');q.audio_url=gv('f-url')||null;q.audio_desc=gv('f-desc');q.explanation=gv('f-exp');const aOpts=[{id:'A',t:gv('f-oa')},{id:'B',t:gv('f-ob')},{id:'C',t:gv('f-oc')},{id:'D',t:gv('f-od')}].filter(o=>o.t);if(aOpts.length){q.options=aOpts;q.correct=document.querySelector('input[name="fcor"]:checked')?.value||'A';}else{delete q.options;delete q.correct;}q.answer=gv('f-ans');break;}
+    case 'diagram':{q.stem=gv('f-stem');q.image_desc=gv('f-desc');q.image_url=gv('f-url-diag')||null;q.labels=[1,2,3,4].map(i=>({id:`L${i}`,pct:{x:parseFloat(document.getElementById(`f-lx${i}`)?.value||[50,75,28,82][i-1]),y:parseFloat(document.getElementById(`f-ly${i}`)?.value||[50,38,68,68][i-1])},ans:gv(`f-la${i}`)})).filter(l=>l.ans);q.answer=q.labels.map(l=>`${l.id}: ${l.ans}`).join(' · ');break;}
+    case 'matching':{q.stem=gv('f-stem');const isAud=document.querySelector('input[name="fmatch-mode"]:checked')?.value==='audio';q.pairs=[...document.querySelectorAll('#f-pairs .fpair-row')].map(row=>({l:(row.querySelector('.fp-l')?.value||'').trim(),r:isAud?'':(row.querySelector('.fp-r')?.value||'').trim(),r_url:isAud?(row.querySelector('.fp-url')?.value||'').trim()||undefined:undefined})).filter(p=>p.l&&(p.r||p.r_url));q.answer=q.pairs.map(p=>`${p.l} → ${p.r||p.r_url}`).join(' · ');break;}
+    case 'ordering':{q.stem=gv('f-stem');const rows=[...document.querySelectorAll('#f-ord-items .ord-item-row')];const rawItems=rows.map(row=>{const inputs=row.querySelectorAll('input.fi');return{t:(inputs[0]?.value||'').trim(),lbl:(inputs[1]?.value||'').trim()};}).filter(o=>o.t);q.correct_order=rawItems.map((_,i)=>`I${i+1}`);q.items_shuffled=rawItems.map((o,i)=>({id:`I${i+1}`,t:o.t,...(o.lbl?{lbl:o.lbl}:{})})).sort(()=>Math.random()-.5);q.answer=rawItems.map(o=>o.t+(o.lbl?` (${o.lbl})`:''))  .join(' → ');break;}
+    case 'analogy':{q.stem='Complete the analogy:';q.A=gv('f-A');q.B=gv('f-B');q.C=gv('f-C');q.blank_ans=gv('f-D');q.answer=`${q.C} : ${q.blank_ans}`;q.explanation=gv('f-exp');break;}
+    case 'odd_one_out':{q.stem=gv('f-stem');const rows=[...document.querySelectorAll('#f-odd-items .odd-item-row')];q.items=rows.map(r=>(r.querySelector('input.fi')?.value||'').trim()).filter(Boolean);const oddIdxStr=gc('fodd');const oddIdx=oddIdxStr!==''?parseInt(oddIdxStr):0;q.odd=q.items[oddIdx]||'';q.reason=gv('f-reason');q.answer=`${q.odd} — ${q.reason}`;break;}
+    case 'connections':{q.stem=gv('f-stem')||'Agrupa els elements en categories:';q.groups=[1,2,3,4,5,6,7,8,9].map(i=>({name:gv(`f-gn${i}`),color:i-1,items:['a','b','c','d','e','f'].map(l=>gv(`f-gi${i}${l}`)).filter(Boolean)})).filter(g=>g.name&&g.items.length);q.answer=q.groups.map(g=>`${g.name}: ${g.items.join(', ')}`).join(' · ');break;}
+    case 'calculation':{q.stem=gv('f-stem');q.given=[1,2,3].map(i=>({sym:gv(`f-gs${i}`),val:gv(`f-gv${i}`)})).filter(g=>g.sym);q.find=gv('f-find');q.steps=[1,2,3].map(i=>({expr:gv(`f-se${i}`),mark:gv(`f-sm${i}`)})).filter(s=>s.expr);q.answer=gv('f-ans');break;}
+    case 'identify_error':{q.stem=gv('f-stem');const tb=gv('f-tb'),err=gv('f-err'),fix=gv('f-fix'),note=gv('f-enote'),ta=gv('f-ta');q.text_parts=[{t:tb,err:err||null,fix:fix||null,err_note:note||null}];if(ta)q.text_parts.push({t:ta,err:null,fix:null,err_note:null});q.answer=`${err} should be ${fix}.`;break;}
+    case 'lightning':{q.stem=gv('f-stem');q.items=[1,2,3,4,5].map(i=>({q:gv(`f-qq${i}`),a:gv(`f-qa${i}`)})).filter(it=>it.q);q.answer=q.items.map(it=>it.a).join(' · ');break;}
+    case 'spelling_bee':{q.stem=gv('f-stem')||'Find words using these letters. Every word must include the center letter.';q.center=gv('f-center').toUpperCase();q.outer=gv('f-outer').toUpperCase().replace(/[^A-Z]/g,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);q.pangram=gv('f-pangram').toUpperCase();q.target_words=gv('f-words').split(',').map(w=>w.trim().toUpperCase()).filter(Boolean);q.answer=q.pangram?`Pangram: ${q.pangram}`:q.target_words.join(', ');break;}
+    case 'wordle':{const wd=gv('f-word').toUpperCase();q.stem=gv('f-stem')||"What is today's Wordle answer?";q.word=wd;q.guesses=[1,2,3,4,5,6].map(i=>gv(`f-g${i}`).toUpperCase()).filter(Boolean).map(g=>({letters:computeWordleGuess(g,wd)}));q.answer=wd;q.explanation=gv('f-exp');break;}
+    case 'strands':{q.theme=gv('f-theme');q.stem=gv('f-stem')||'Find the themed words hidden in this grid.';q.grid=gv('f-grid').toUpperCase().split('\n').map(r=>r.replace(/[^A-Z]/g,'')).filter(Boolean);q.words=gv('f-words').split(',').map(w=>w.trim().toUpperCase()).filter(Boolean);q.spangram=gv('f-spangram').toUpperCase();q.answer=q.words.join(', ')+(q.spangram?` (spangram: ${q.spangram})`:'');break;}
+  }
+  return q;
+}
+
+function fillFormFromQuestion(q){
+  const sv=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null)el.value=v;};
+  const sr=(name,v)=>{const el=document.querySelector(`input[name="${name}"][value="${v}"]`);if(el)el.checked=true;};
+  sv('f-topic',q.topic);sv('f-diff',q.difficulty||'medium');sv('f-pts',q.points||2);
+  switch(q.type){
+    case 'mcq':{sv('f-stem',q.stem);const c=document.getElementById('f-mcq-options');if(c){c.innerHTML='';(q.options||[]).forEach(()=>addMcqOption());c.querySelectorAll('.mcq-opt-row').forEach((row,i)=>{const ta=row.querySelector('textarea');if(ta)ta.value=(q.options||[])[i]?.t||'';});if(q.correct){const r=document.querySelector(`input[name="fcor"][value="${q.correct}"]`);if(r)r.checked=true;}}sv('f-exp',q.explanation);break;}
+    case 'quote':sv('f-stem',q.stem);sv('f-quote',q.quote||'');sv('f-ans',q.answer);sv('f-exp',q.explanation||'');break;
+    case 'true_false':sv('f-stem',q.stem);sr('ftf',String(q.correct));sv('f-exp',q.explanation);break;
+    case 'fill_blank':{sv('f-stem',q.stem);const nb=(q.blanks||[]).length;for(let i=1;i<nb;i++)addBlank();(q.blanks||[]).forEach(b=>sv('f-b'+b.pos,b.ans));sv('f-exp',q.explanation||'');break;}
+    case 'toss_up':(q.clues||[]).forEach((c,i)=>sv(`f-c${i+1}`,c));sv('f-ans',q.answer);sv('f-exp',q.explanation);break;
+    case 'bonus':sv('f-stem',q.stem);(q.questions||[]).forEach((bq,i)=>{sv(`f-q${i+1}`,bq.stem);sv(`f-a${i+1}`,bq.ans);});break;
+    case 'picture':sv('f-stem',q.stem);sv('f-url',q.image_url||'');sv('f-desc',q.image_desc);sv('f-ans',q.answer);sv('f-exp',q.explanation||'');(q.options||[]).forEach(o=>sv(`f-o${o.id.toLowerCase()}`,o.t));if(q.correct){const r=document.querySelector(`input[name="fcor"][value="${q.correct}"]`);if(r)r.checked=true;}break;
+    case 'audio':sv('f-stem',q.stem);sv('f-url',q.audio_url||'');sv('f-desc',q.audio_desc);sv('f-ans',q.answer);sv('f-exp',q.explanation||'');(q.options||[]).forEach(o=>sv(`f-o${o.id.toLowerCase()}`,o.t));if(q.correct){const r=document.querySelector(`input[name="fcor"][value="${q.correct}"]`);if(r)r.checked=true;}break;
+    case 'diagram':sv('f-stem',q.stem);sv('f-desc',q.image_desc);sv('f-url-diag',q.image_url||'');(q.labels||[]).forEach((l,i)=>{const n=i+1;const ex=document.getElementById(`f-lx${n}`);const ey=document.getElementById(`f-ly${n}`);if(ex)ex.value=l.pct.x;if(ey)ey.value=l.pct.y;sv(`f-la${n}`,l.ans);});break;
+    case 'matching':{sv('f-stem',q.stem);const hasAud=(q.pairs||[]).some(p=>p.r_url);if(hasAud){const r=document.querySelector('input[name="fmatch-mode"][value="audio"]');if(r){r.checked=true;matchModeChange();}}const c=document.getElementById('f-pairs');const existing=c?c.querySelectorAll('.fpair-row').length:0;for(let i=existing;i<(q.pairs||[]).length;i++)addPair();document.querySelectorAll('#f-pairs .fpair-row').forEach((row,i)=>{const p=(q.pairs||[])[i];if(!p)return;const l=row.querySelector('.fp-l');const r=row.querySelector('.fp-r');const u=row.querySelector('.fp-url');if(l)l.value=p.l||'';if(r)r.value=p.r||'';if(u)u.value=p.r_url||'';});break;}
+    case 'ordering':{sv('f-stem',q.stem);const c=document.getElementById('f-ord-items');if(c){c.innerHTML='';const ord=(q.correct_order||[]).map(id=>(q.items_shuffled||[]).find(it=>it.id===id));if(!ord.length)addOrdItem();else{ord.forEach(()=>addOrdItem());c.querySelectorAll('.ord-item-row').forEach((row,i)=>{const inputs=row.querySelectorAll('input.fi');if(inputs[0])inputs[0].value=ord[i]?ord[i].t:'';if(inputs[1])inputs[1].value=ord[i]&&ord[i].lbl?ord[i].lbl:'';});}}break;}
+    case 'analogy':sv('f-A',q.A);sv('f-B',q.B);sv('f-C',q.C);sv('f-D',q.blank_ans);sv('f-exp',q.explanation);break;
+    case 'odd_one_out':{sv('f-stem',q.stem);const c=document.getElementById('f-odd-items');if(c){c.innerHTML='';(q.items||[]).forEach(()=>addOddItem());c.querySelectorAll('.odd-item-row').forEach((row,i)=>{const inp=row.querySelector('input.fi');if(inp)inp.value=(q.items||[])[i]||'';if((q.items||[])[i]===q.odd){const r=row.querySelector('input[type="radio"]');if(r)r.checked=true;}});}sv('f-reason',q.reason);break;}
+    case 'connections':sv('f-stem',q.stem);(q.groups||[]).forEach((g,i)=>{sv(`f-gn${i+1}`,g.name);['a','b','c','d','e','f'].forEach((l,j)=>sv(`f-gi${i+1}${l}`,(g.items||[])[j]||''));});break;
+    case 'calculation':sv('f-stem',q.stem);(q.given||[]).forEach((g,i)=>{sv(`f-gs${i+1}`,g.sym);sv(`f-gv${i+1}`,g.val);});sv('f-find',q.find);(q.steps||[]).forEach((s,i)=>{sv(`f-se${i+1}`,s.expr);sv(`f-sm${i+1}`,s.mark);});sv('f-ans',q.answer);break;
+    case 'identify_error':sv('f-stem',q.stem);{const ep=(q.text_parts||[]).find(p=>p.err);if(ep){sv('f-tb',ep.err&&ep.t.includes(ep.err)?ep.t.split(ep.err)[0]:ep.t);sv('f-err',ep.err);sv('f-fix',ep.fix);sv('f-enote',ep.err_note);}const np=(q.text_parts||[]).find(p=>!p.err);if(np)sv('f-ta',np.t);}break;
+    case 'lightning':sv('f-stem',q.stem);(q.items||[]).forEach((it,i)=>{sv(`f-qq${i+1}`,it.q);sv(`f-qa${i+1}`,it.a);});break;
+    case 'spelling_bee':sv('f-stem',q.stem);sv('f-center',q.center);sv('f-outer',(q.outer||[]).join(' '));sv('f-pangram',q.pangram);sv('f-words',(q.target_words||[]).join(', '));break;
+    case 'wordle':sv('f-stem',q.stem);sv('f-word',q.word);break;
+    case 'strands':sv('f-theme',q.theme);sv('f-stem',q.stem);sv('f-grid',(q.grid||[]).join('\n'));sv('f-words',(q.words||[]).join(', '));sv('f-spangram',q.spangram);break;
+  }
+}
+function updatePreview(){
+  const q=formToQuestion();const pane=document.getElementById('preview-pane');
+  if(!q||!q.type){pane.innerHTML='<div class="preview-empty">Omple el formulari per veure la previsualització aquí.</div>';return;}
+  pane.innerHTML=`<div class="q-type-label" style="margin-bottom:4px">${typeLabel(q.type)}</div>${renderBody(q,true)}<div class="ans-section vis"><div class="ans-lbl">Resposta</div><div class="ans-text">${q.answer||'(omple el formulari)'}</div>${q.explanation?`<div class="ans-exp">${q.explanation}</div>`:''}</div>`;
+}
+
+async function addQuestion(){
+  const q=formToQuestion();if(editingId&&q)q.id=editingId;const msg=document.getElementById('add-result');
+  if(!q){msg.textContent='Omple el formulari primer.';msg.className='add-result err';return;}
+  if(!q.creator){msg.textContent='Cal un nom de creador/a.';msg.className='add-result err';return;}
+  if(!q.topic){msg.textContent='Cal un tema.';msg.className='add-result err';return;}
+  msg.textContent='Desant…';msg.className='add-result';
+  try{
+    const r=await fetch('/api/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});
+    if(!r.ok)throw new Error('Server error');
+    const qs=await fetch('/api/questions').then(r=>r.json());
+    state.questions=Array.isArray(qs)?qs:state.questions;
+    msg.textContent=`✓ "${typeLabel(q.type)}" ${editingId?'actualitzada':'afegida'} — ${state.questions.length} preguntes en total`;msg.className='add-result ok';
+    editingId=null;const saveBtn=document.querySelector('.add-q-btn');if(saveBtn)saveBtn.textContent='Desa la pregunta';
+    renderMyQuestions();
+    setTimeout(()=>{msg.textContent='';msg.className='add-result';},3000);
+  }catch(e){msg.textContent='Error en desar — comprova la connexió.';msg.className='add-result err';}
+}
+async function deleteQuestion(id){
+  if(!confirm('Eliminar aquesta pregunta?'))return;
+  try{
+    await fetch(`/api/questions/${id}`,{method:'DELETE'});
+    const qs=await fetch('/api/questions').then(r=>r.json());
+    state.questions=Array.isArray(qs)?qs:state.questions;
+    renderMyQuestions();
+  }catch(e){alert('Error en eliminar.');}
+}
+function renderMyQuestions(){
+  const list=document.getElementById('my-q-list');
+  const cnt=document.getElementById('my-q-count');
+  if(!list)return;
+  const mine=state.questions.filter(q=>(q.creator||'').toLowerCase()===(state.me||'').toLowerCase());
+  if(cnt)cnt.textContent=`${mine.length} pregunta${mine.length!==1?'s':''}`;
+  if(!mine.length){list.innerHTML=`<p style="font-size:12px;color:var(--fgd);font-style:italic">Encara no tens preguntes. Usa el formulari de dalt per afegir-ne una.</p>`;return;}
+  list.innerHTML=mine.map(q=>`<div class="my-q-row"><span class="my-q-type">${typeLabel(q.type)}</span><span class="my-q-topic">${q.topic||'—'} · ${q.answer||''}</span><button class="my-q-del" onclick="deleteQuestion(${q.id})">Elimina</button></div>`).join('');
+}
+
+// ─── SCORE ────────────────────────────────────────────────────────────────────
+function renderScoreView(){
+  const sorted=[...state.players].sort((a,b)=>b.score-a.score);
+  document.getElementById('player-list').innerHTML=sorted.map((p,i)=>{
+    const rc=i===0?' r1':i===1?' r2':i===2?' r3':'';const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'';
+    return`<div class="p-card"><span class="p-rank${rc}">${medal}</span><span class="p-name">${p.name}</span><span class="p-score">${p.score}</span><div class="p-ctrl"><button class="sc-btn" onclick="adjustScore('${p.name}',1)">+</button><button class="sc-btn" onclick="adjustScore('${p.name}',-1)">−</button></div></div>`;
+  }).join('');
+}
+function renderScoreInputs(){
+  document.getElementById('p-inputs').innerHTML=
+    state.players.map((p,i)=>`<div class="p-inp-row"><span class="p-inp-label">Player ${i+1}</span><input class="p-inp" id="pinp-${i}" value="${p.name}" placeholder="Player ${i+1}"></div>`).join('')+
+    `<div class="p-inp-row"><span class="p-inp-label">Player ${state.players.length+1}</span><input class="p-inp" id="pinp-${state.players.length}" value="" placeholder="Add player"></div>`;
+}
+function savePlayers(){const np=[];for(let i=0;i<=state.players.length;i++){const el=document.getElementById(`pinp-${i}`);if(el&&el.value.trim()){const ex=state.players.find(p=>p.name===el.value.trim());np.push({name:el.value.trim(),score:ex?ex.score:0});}}if(!np.length)return;state.players=np;save();renderScoreView();renderScoreInputs();}
+function adjustScore(name,delta){const p=state.players.find(pl=>pl.name===name);if(p){p.score=Math.max(0,p.score+delta);save();renderScoreView();}}
+function resetScores(){if(!confirm('Reset all scores to zero?'))return;state.players.forEach(p=>p.score=0);save();renderScoreView();}
+
+init();
+</script>

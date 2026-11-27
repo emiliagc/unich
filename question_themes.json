@@ -1,0 +1,132 @@
+{
+  "generated": "2026-11-26",
+  "themes": {
+    "Música": {
+      "emoji": "🎵",
+      "ids": [
+        1793736779295,
+        1795274750684,
+        1795275078135,
+        1795273408659,
+        1795273907973,
+        1795274444745,
+        1795285327402,
+        1795090104845,
+        1795543779545,
+        1795164534168,
+        1795290147972
+      ],
+      "notes": "Britney, Beatles, compositors clàssics, Ravel, music/cinema matching, Max Martin, primer enregistrament, lletres de cançó"
+    },
+    "Cinema": {
+      "emoji": "🎬",
+      "ids": [
+        1795270354371,
+        1795270611930,
+        1795270773761,
+        1795270924275,
+        1795270998752,
+        1795272488724,
+        1795283188414,
+        1795284135771,
+        1795285093126,
+        1795104767935,
+        1795118454388,
+        1795725088006,
+        1795725291163,
+        1795725543085,
+        1795725840932
+      ],
+      "notes": "Fotogrames (12 Monos, Truman, Goodfellas, Fargo, Thin Red Line, films de Maria), Oscar actrius/actors, cronologia films, West Side Story, Terry Gilliam"
+    },
+    "Art i Pintura": {
+      "emoji": "🎨",
+      "ids": [
+        1795117099993,
+        1795117207123,
+        1795117344530,
+        1795117488821,
+        1795540579795
+      ],
+      "notes": "Magritte, Munch, Picasso, Da Vinci; artistes i malalties (Schubert, Frida Kahlo, Lena Dunham)"
+    },
+    "Esports i Olímpics": {
+      "emoji": "🏅",
+      "ids": [
+        1795271610718,
+        1795273292624,
+        1795284579450,
+        1795714615453,
+        1795716401725,
+        1795717677621
+      ],
+      "notes": "Ciutats olímpiques, medalles atletes (Phelps, Biles, Ledecky, Comăneci), pentatló modern, Saúl Craviotto, Barcelona 1992, medallistes d'or"
+    },
+    "Grècia Antiga i Mitologia": {
+      "emoji": "🏛️",
+      "ids": [
+        1795553074947,
+        1795553198141,
+        1795553308794
+      ],
+      "notes": "Jocs Pítics a Delfos, Asclepi (déu medicina), Cèrber (gos tres caps)"
+    },
+    "Gastronomia i Cuina": {
+      "emoji": "🍽️",
+      "ids": [
+        1794862589075,
+        1795105268413,
+        1795105845249,
+        1795121787862,
+        1795119983987,
+        1795725946512
+      ],
+      "notes": "Parts de la vaca (diagrama), tall brunoise (àudio), formatge intrús (Rocamadour), xifonada, receptes amb albergínia/patata/arròs (connexions), escala SRM de cervesa"
+    },
+    "Connexions": {
+      "emoji": "🔗",
+      "ids": [
+        1793714249548,
+        1794986661847,
+        1794988207122,
+        1795009079156,
+        1795010753132,
+        1795011935680,
+        1795123875506
+      ],
+      "notes": "Leos/Davids/Renes; Anís del mono/Baix Maresme; La Combi Versace/Italians/Primeres Dames; Seat/Costes/JJOO; Graus universitaris; Mossos/paraules compostes; Formatge/Agulla/Poli-"
+    },
+    "Ciències i Psicologia": {
+      "emoji": "🧠",
+      "ids": [
+        1795703868411,
+        1795705764403,
+        1795511020163,
+        1795544210344
+      ],
+      "notes": "Cronologia malalties mentals (Nostalgia, Drapetomania...), lleis psicològiques falses, cants d'ocells (àudio), banya del narval (ullal)"
+    },
+    "Videojocs i Tecnologia": {
+      "emoji": "🎮",
+      "ids": [
+        1794988752840,
+        1795290532624
+      ],
+      "notes": "Zelda i plataformes (SNES, GameBoy...), primer joc que va vendre l'Oslo (Towers)"
+    },
+    "Cultura General i Trivia": {
+      "emoji": "🌐",
+      "ids": [
+        1794863644978,
+        1794939112139,
+        1794940219727,
+        1795122478137,
+        1795287187630,
+        1795540421394,
+        1795718924550,
+        1795726427796
+      ],
+      "notes": "Presidents espanyols post-Franco, Nicole Kidman odd-one-out (nascuda als EUA), expressions/autors, missatges Vilalleons, alçades (Mercè/Maria/Anna), Antonio Hawk, escala Martindale (teixits), feina de l'Uri (Android Kernel Researcher)"
+    }
+  }
+}
