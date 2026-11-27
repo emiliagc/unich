@@ -83,25 +83,35 @@ Production URL: https://unich-1064694242317.europe-west1.run.app
 
 ## Session types
 
-Sessions are designed in the **Sessió** tab. Each session has a type selector:
+Sessions are designed in the **Sessió** tab. Each session has a type selector. Two teams (**Caca** / **Pollastre**) accumulate points across all sessions; scores persist per session in localStorage.
 
 ### Normal
-Standard play: navigate questions with ← →, reveal answer, award points manually to either team.
+Standard play: navigate questions with ← →, reveal answer, then click the team score pill (top-left) to award +1.
 
 ### Passapalabra
-Circle of numbered tiles — one team plays:
+Circle of numbered tiles — one team at a time:
+- Select the active team at the top
 - Click a tile → shows the question
-- **↻ Passa**: skip it, tile stays amber and can be retried later
-- Submit correct answer → auto-awards +1 to the active team, tile turns green
-- Submit wrong answer → tile turns red, no point
-- Active team is selected at the top; tap a team button to switch
+- **↻ Passa**: skip it (tile turns amber, can be retried later)
+- Submit correct → auto-awards +1, tile turns green
+- Submit wrong → tile turns red, no point
+- End when all tiles are answered (or manually finish)
 
 ### Escollir tema (Choose a theme)
 Grid of theme cards, one per question:
-- Click a theme → shows the question
-- **← Panell**: return to panel (theme is now shadowed/disabled)
-- Award points manually after revealing the answer
+- Click a theme card → shows that question
+- Reveal answer, award manually via team score buttons (top-left)
+- **← Panell**: return to panel (theme card is now greyed out)
 - Continue until all themes are picked
+
+### 1 Minut (Amrap)
+Timed round — one team answers as many questions as possible in 60 seconds:
+- Select the active team, then press **▶ Comença**
+- Questions appear one at a time with a large countdown timer
+- **✓ Correcte** → auto-awards +1, next question
+- **✗ Incorrecte** → next question, no point
+- When time is up: shows the team's score
+- The other team can then play the same set
 
 ---
 

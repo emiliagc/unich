@@ -109,6 +109,10 @@ body{font-family:var(--sans);background:var(--bg);color:var(--fg);font-size:16px
 .pp-tile.pp-done.correct{background:var(--grn);color:#fff;border-color:var(--grn);cursor:default}
 .pp-tile.pp-done.wrong{background:var(--red);color:#fff;border-color:var(--red);cursor:default}
 .pp-tile.skipped{border-color:var(--gld);color:var(--gld);background:var(--gldd)}
+/* MINUTETS */
+.mt-timer{font-size:72px;font-weight:800;text-align:center;line-height:1;color:var(--fg);font-family:var(--disp);letter-spacing:-2px;transition:color .3s}
+.mt-timer.low{color:var(--red)}
+.mt-timer.done{color:var(--fgd)}
 /* ESCOLLIR TEMA */
 .et-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:8px 0}
 .et-tile{padding:20px 12px;border-radius:var(--r);border:2px solid var(--brd);background:var(--surf2);cursor:pointer;text-align:center;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -514,13 +518,14 @@ function renderBody(q,rev){
 
 // ─── INTERACTIVE SUBMIT ───────────────────────────────────────────────────────
 let playerAnswer=null,submitResult=null,connState=null,ordState=null,teamAward=null;
-let ppState=null,etState=null; // passapalabra / escollir-tema session state
+let ppState=null,etState=null,qtState=null; // passapalabra / escollir-tema / minutets session state
 function resetInteractive(){playerAnswer=null;submitResult=null;connState=null;ordState=null;teamAward=null;}
 function rerenderCurrent(){
   if(ppState&&ppState.currentId)renderPPQuestion();
   else if(ppState)renderPassapalabra();
   else if(etState&&etState.currentId)renderETQuestion();
   else if(etState)renderEscollirTema();
+  else if(qtState)renderMinutets();
   else renderGame();
 }
 const TOPIC_EMOJIS={'Música':'🎵','Cinema':'🎬','Art i Pintura':'🎨','Esports i Olímpics':'🏅','Grècia Antiga i Mitologia':'🏛️','Gastronomia i Cuina':'🍽️','Ciències i Psicologia':'🧠','Videojocs i Tecnologia':'🎮','Cultura General i Trivia':'🌐','Connexions':'🔗'};
@@ -608,7 +613,7 @@ function renderSessionList(){
     const isOpen=!sess.locked;const isDone=sess.submitted;
     const lockLabel=isDone?'✓ Feta':isOpen?'🔓 Oberta':'🔒 Tancada';
     const lockClass=isDone?'done':isOpen?'open':'';
-    const typeLabel_={'passapalabra':'🔤 Passapalabra','escollir-tema':'🃏 Escollir tema'}[sess.type]||'';
+    const typeLabel_={'passapalabra':'🔤 Passapalabra','escollir-tema':'🃏 Escollir tema','minutets':'⏱ 1 Minut'}[sess.type]||'';
     const typeBadge=typeLabel_?`<span style="font-size:11px;color:var(--acc);font-weight:600">${typeLabel_}</span>`:'';
     return`<div class="sc-card${isOpen?' playable':''}" ${isOpen?`onclick="enterSession('${sess.id}')"`:''}><div class="sc-card-top"><span class="sc-card-name">${sess.name||sess.id}</span>${typeBadge}<button class="sc-lock-btn ${lockClass}" onclick="event.stopPropagation();toggleSessionLock('${sess.id}')">${lockLabel}</button></div><div class="sc-meta"><span>${qs.length} preguntes</span><span class="sc-icons">${icons}</span>${isDone?`<span style="color:var(--grn);font-size:11px">Enviada ${new Date(sess.submitted_at).toLocaleDateString('ca-ES')}</span>`:''}</div></div>`;
   }).join('');
@@ -620,16 +625,18 @@ function enterSession(id){
   state.teams=[{name:'Caca',score:0},{name:'Pollastre',score:0}];
   try{const ts=JSON.parse(localStorage.getItem(`unich_team_scores_${id}`)||'null');if(ts&&Array.isArray(ts)&&ts.length===2)state.teams=ts;}catch(e){}
   state.currentSessionId=id;state.idx=0;state.revealed=false;resetInteractive();
-  ppState=null;etState=null;
+  ppState=null;etState=null;qtState=null;
   const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
   document.querySelector('.game-footer').style.visibility='';
   if(sess.type==='passapalabra'){ppState={tried:{},skipped:new Set(),currentId:null,activeTeam:0};renderPassapalabra();}
   else if(sess.type==='escollir-tema'){etState={picked:new Set(),currentId:null};renderEscollirTema();}
+  else if(sess.type==='minutets'){qtState={activeTeam:0,currentIdx:0,results:{},timerSec:60,running:false,interval:null,done:false};renderMinutets();}
   else renderGame();
 }
 
 function exitSession(){
-  state.currentSessionId=null;ppState=null;etState=null;
+  if(qtState?.interval)clearInterval(qtState.interval);
+  state.currentSessionId=null;ppState=null;etState=null;qtState=null;
   renderSessionList();
 }
 
@@ -749,6 +756,99 @@ function renderETQuestion(){
   nextBtn.style.display='';nextBtn.textContent='← Panell';nextBtn.disabled=false;nextBtn.onclick=()=>etReturnToPanel();
   revBtn.style.display='';revBtn.textContent=rev?'Amaga la resposta':'Revela la resposta';revBtn.className='reveal-btn'+(rev?' done':'');revBtn.onclick=()=>{state.revealed=!state.revealed;renderETQuestion();};
   updateSubmitBtn('submit-btn',rev,q,false);
+}
+
+// ─── MINUTETS ────────────────────────────────────────────────────────────────
+function qtMarkAndNext(correct){
+  if(!qtState||qtState.done)return;
+  const qs=getGameQs();
+  const q=qs[qtState.currentIdx];
+  if(q){
+    qtState.results[String(q.id)]=correct?'correct':'wrong';
+    if(correct){state.teams[qtState.activeTeam].score+=1;save();}
+  }
+  if(qtState.currentIdx<qs.length-1){qtState.currentIdx++;renderMinutets();}
+  else{qtEndTimer();}
+}
+function qtStartTimer(){
+  if(!qtState||qtState.running)return;
+  qtState.running=true;
+  qtState.interval=setInterval(()=>{
+    qtState.timerSec--;
+    const el=document.getElementById('qt-timer');
+    if(el){el.textContent=qtState.timerSec;el.className='mt-timer'+(qtState.timerSec<=10?' low':'');}
+    if(qtState.timerSec<=0)qtEndTimer();
+  },1000);
+  renderMinutets();
+}
+function qtEndTimer(){
+  if(!qtState)return;
+  if(qtState.interval)clearInterval(qtState.interval);
+  qtState.running=false;qtState.done=true;
+  renderMinutets();
+}
+function qtNextTeam(){
+  if(!qtState)return;
+  const otherTeam=1-qtState.activeTeam;
+  qtState={activeTeam:otherTeam,currentIdx:0,results:{},timerSec:60,running:false,interval:null,done:false};
+  renderMinutets();
+}
+function renderMinutets(){
+  if(!qtState)return;
+  const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  document.querySelector('.game-footer').style.visibility='';
+  const qs=getGameQs();
+  const sess=state.sessions.find(s=>s.id===state.currentSessionId);
+  const sessName=sess?.name||'';
+  const backBtn=`<button class="nav-btn" onclick="exitSession()" style="margin-left:auto;font-size:12px;padding:6px 12px;min-height:32px">← ${sessName||'Sortir'}</button>`;
+  const tBtns=state.teams.map((t,i)=>{const a=qtState.activeTeam===i;return`<span class="pill" style="font-weight:700;background:${a?'var(--accd)':'var(--surf3)'};color:${a?'var(--acc)':'var(--fg)'}">${t.name} ${t.score}</span>`;}).join('');
+  document.getElementById('game-top').innerHTML=`<span class="q-counter">1 minut</span>${tBtns}${backBtn}`;
+
+  const q=qs[qtState.currentIdx];
+  const doneCount=Object.values(qtState.results).filter(r=>r==='correct').length;
+  const totalDone=Object.keys(qtState.results).length;
+
+  if(qtState.done){
+    document.getElementById('game-body').innerHTML=`
+      <div class="mt-timer done">⏱</div>
+      <p style="text-align:center;font-size:18px;font-weight:700;margin-top:12px">${state.teams[qtState.activeTeam].name}: ${doneCount} correctes de ${totalDone}</p>
+      ${1-qtState.activeTeam!==qtState.activeTeam?`<div style="text-align:center;margin-top:16px"><button class="reveal-btn" onclick="qtNextTeam()">Torn de ${state.teams[1-qtState.activeTeam].name} →</button></div>`:''}
+    `;
+    document.getElementById('prev-btn').style.display='none';
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('reveal-btn').style.display='none';
+    document.getElementById('submit-btn').style.display='none';
+    return;
+  }
+
+  if(!qtState.running){
+    // Team selector + start screen
+    const teamSel=state.teams.map((t,i)=>{const a=qtState.activeTeam===i;return`<button onclick="qtState.activeTeam=${i};renderMinutets()" style="font-size:15px;font-weight:700;padding:10px 24px;border-radius:100px;border:2px solid ${a?'var(--acc)':'var(--brd)'};background:${a?'var(--accd)':'transparent'};color:${a?'var(--acc)':'var(--fgm)'};font-family:var(--sans);cursor:pointer;margin:4px">${t.name} ${t.score}</button>`;}).join('');
+    document.getElementById('game-body').innerHTML=`
+      <div class="mt-timer" id="qt-timer">${qtState.timerSec}</div>
+      <div style="text-align:center;margin:16px 0">${teamSel}</div>
+      <div style="text-align:center"><button class="reveal-btn" onclick="qtStartTimer()" style="max-width:200px;margin:0 auto">▶ Comença</button></div>
+      <p style="text-align:center;font-size:12px;color:var(--fgd);margin-top:12px">${qs.length} preguntes</p>
+    `;
+    document.getElementById('prev-btn').style.display='none';
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('reveal-btn').style.display='none';
+    document.getElementById('submit-btn').style.display='none';
+    return;
+  }
+
+  // Running: show question
+  if(!q){qtEndTimer();return;}
+  document.getElementById('game-body').innerHTML=`
+    <div class="mt-timer${qtState.timerSec<=10?' low':''}" id="qt-timer">${qtState.timerSec}</div>
+    <div class="q-type-label">${typeLabel(q.type)}</div>
+    <p class="q-stem">${q.stem||q.quote||''}</p>
+    <p style="font-size:12px;color:var(--fgd);text-align:right">${qtState.currentIdx+1} / ${qs.length}</p>
+  `;
+  const prevBtn=document.getElementById('prev-btn');const nextBtn=document.getElementById('next-btn');const revBtn=document.getElementById('reveal-btn');const subBtn=document.getElementById('submit-btn');
+  prevBtn.style.display='';prevBtn.textContent='✗ Incorrecte';prevBtn.disabled=false;prevBtn.onclick=()=>qtMarkAndNext(false);
+  nextBtn.style.display='';nextBtn.textContent='✓ Correcte';nextBtn.disabled=false;nextBtn.onclick=()=>qtMarkAndNext(true);
+  revBtn.style.display='none';subBtn.style.display='none';
 }
 
 async function toggleSessionLock(id){
@@ -889,7 +989,7 @@ function renderSessionsView(){
     const unpubBtn=isPub?`<button class="nav-btn" onclick="unpublishOneSession(${si})" style="font-size:11px;padding:4px 10px;min-height:28px;color:var(--red);border-color:var(--red)">↓ Despublica</button>`:'';
     const mergeSel=sessionsDraft.length>1?`<select class="sess-move-sel" onchange="mergeSessions(${si},this.value)" title="Fusiona amb..."><option value="">⇔ Fusiona</option>${sessionsDraft.map((s,tsi)=>tsi!==si?`<option value="${tsi}">${s.name||`S${tsi+1}`}</option>`:'').join('')}</select>`:'';
     const delBtn=!isPub?`<button class="nav-btn" onclick="if(confirm('Elimina aquesta sessió?'))sessionsDraft.splice(${si},1),renderSessionsView()" style="font-size:11px;padding:4px 10px;min-height:28px;color:var(--red);border-color:var(--red)">✕</button>`:'';
-    const sessTypeSel=`<select class="sess-move-sel" onchange="sessionsDraft[${si}].type=this.value" title="Tipus de sessió" style="font-size:11px"><option value="normal"${(!sess.type||sess.type==='normal')?' selected':''}>Normal</option><option value="passapalabra"${sess.type==='passapalabra'?' selected':''}>Passapalabra</option><option value="escollir-tema"${sess.type==='escollir-tema'?' selected':''}>Escollir tema</option></select>`;
+    const sessTypeSel=`<select class="sess-move-sel" onchange="sessionsDraft[${si}].type=this.value" title="Tipus de sessió" style="font-size:11px"><option value="normal"${(!sess.type||sess.type==='normal')?' selected':''}>Normal</option><option value="passapalabra"${sess.type==='passapalabra'?' selected':''}>Passapalabra</option><option value="escollir-tema"${sess.type==='escollir-tema'?' selected':''}>Escollir tema</option><option value="minutets"${sess.type==='minutets'?' selected':''}>1 Minut</option></select>`;
     return`<div class="sb-sess"><div class="sb-sess-top"><input class="sb-sess-name-inp" value="${sess.name}" oninput="sessionsDraft[${si}].name=this.value">${sessTypeSel}<span class="sb-sess-count">${sess.questions.length} preguntes</span>${pubBadge}${mergeSel}${lockBtn}${unpubBtn}${delBtn}<button class="nav-btn" onclick="publishOneSession(${si})" style="font-size:11px;padding:4px 10px;min-height:28px;margin-left:${isPub?'0':'auto'}">↑ Publica</button></div><div class="sb-type-row">${[...new Set(icons)].join(' ')}</div><div style="margin-top:8px">${rows}</div></div>`;
   }).join('');
 }
