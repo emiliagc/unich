@@ -379,6 +379,7 @@ select.fi{cursor:pointer}
     <button class="nav-btn" id="sess-hide-btn" onclick="toggleSessHide()">👁 Amaga</button>
     <button class="nav-btn" onclick="addNewSession()">✚ Nova sessió</button>
     <button class="nav-btn" onclick="autoSplitSessions()">⊕ Auto-split</button>
+    <select id="import-sess-sel" class="sess-move-sel" onchange="importPublishedSession(this.value);this.value=''" style="font-size:11px;padding:3px 6px;cursor:pointer"><option value="">⊕ Des de sessió…</option></select>
     <button class="reveal-btn" onclick="publishSessions()">▶ Publica sessions</button>
   </div>
   <div class="sess-list" id="sess-list"><p style="color:var(--fgd);font-size:14px">Clica "⊕ Auto-split" per dividir les preguntes en sessions automàticament.</p></div>
@@ -429,6 +430,7 @@ async function init(){
   catch(e){state.questions=DEFAULTS.slice();}
   try{const sess=await fetch('/api/session').then(r=>r.json());if(sess&&sess.ids){state.session=sess;applySession();}}catch(e){}
   try{const ss=await fetch('/api/sessions').then(r=>r.json());state.sessions=Array.isArray(ss)?ss:[];}catch(e){state.sessions=[];}
+  const _urlS=new URLSearchParams(location.search).get('s');if(_urlS)state._autoSessionId=_urlS;
   buildDemoFilter();
   const savedMe=localStorage.getItem('unich_me');
   if(savedMe&&USERS.includes(savedMe)){state.me=savedMe;document.getElementById('nav-user').textContent=savedMe;document.getElementById('user-modal').hidden=true;renderAll();}
@@ -602,6 +604,11 @@ function getGameQs(){
 }
 
 function renderSessionList(){
+  if(state._autoSessionId){
+    const auto=state.sessions.find(s=>s.id===state._autoSessionId&&!s.locked);
+    state._autoSessionId=null;
+    if(auto){enterSession(auto.id);return;}
+  }
   const sp=document.getElementById('sess-panel');if(!sp)return;
   sp.classList.add('vis');
   document.getElementById('game-top').innerHTML='<span style="font-size:14px;font-weight:600;color:var(--fg)">Sessions del joc</span>';
@@ -615,7 +622,9 @@ function renderSessionList(){
     const lockClass=isDone?'done':isOpen?'open':'';
     const typeLabel_={'passapalabra':'🔤 Passapalabra','escollir-tema':'🃏 Escollir tema','minutets':'⏱ 1 Minut'}[sess.type]||'';
     const typeBadge=typeLabel_?`<span style="font-size:11px;color:var(--acc);font-weight:600">${typeLabel_}</span>`:'';
-    return`<div class="sc-card${isOpen?' playable':''}" ${isOpen?`onclick="enterSession('${sess.id}')"`:''}><div class="sc-card-top"><span class="sc-card-name">${sess.name||sess.id}</span>${typeBadge}<button class="sc-lock-btn ${lockClass}" onclick="event.stopPropagation();toggleSessionLock('${sess.id}')">${lockLabel}</button></div><div class="sc-meta"><span>${qs.length} preguntes</span><span class="sc-icons">${icons}</span>${isDone?`<span style="color:var(--grn);font-size:11px">Enviada ${new Date(sess.submitted_at).toLocaleDateString('ca-ES')}</span>`:''}</div></div>`;
+    const delBtn=`<button onclick="event.stopPropagation();deletePublishedSession('${sess.id}')" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--red);background:transparent;color:var(--red);cursor:pointer;font-family:var(--sans)">✕</button>`;
+    const linkBtn=isOpen?`<button onclick="event.stopPropagation();copySessionLink('${sess.id}')" title="Copia l'enllaç directe" style="font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--brd);background:transparent;color:var(--fgd);cursor:pointer;font-family:var(--sans)">🔗</button>`:'';
+    return`<div class="sc-card${isOpen?' playable':''}" ${isOpen?`onclick="enterSession('${sess.id}')"`:''}><div class="sc-card-top"><span class="sc-card-name">${sess.name||sess.id}</span>${typeBadge}<button class="sc-lock-btn ${lockClass}" onclick="event.stopPropagation();toggleSessionLock('${sess.id}')">${lockLabel}</button>${linkBtn}${delBtn}</div><div class="sc-meta"><span>${qs.length} preguntes</span><span class="sc-icons">${icons}</span>${isDone?`<span style="color:var(--grn);font-size:11px">Enviada ${new Date(sess.submitted_at).toLocaleDateString('ca-ES')}</span>`:''}</div></div>`;
   }).join('');
 }
 
@@ -851,6 +860,30 @@ function renderMinutets(){
   revBtn.style.display='none';subBtn.style.display='none';
 }
 
+function showToast(msg){
+  let t=document.getElementById('toast-el');
+  if(!t){t=document.createElement('div');t.id='toast-el';t.style.cssText='position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 20px;border-radius:100px;font-size:13px;font-family:var(--sans);z-index:9999;pointer-events:none;transition:opacity .3s';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';clearTimeout(t._to);t._to=setTimeout(()=>{t.style.opacity='0';},2000);
+}
+function copySessionLink(id){
+  const url=`${location.origin}${location.pathname}?s=${id}`;
+  navigator.clipboard.writeText(url).then(()=>showToast('🔗 Enllaç copiat!')).catch(()=>prompt('Copia l\'enllaç:',url));
+}
+function importPublishedSession(id){
+  if(!id)return;
+  const src=state.sessions.find(s=>s.id===id);if(!src)return;
+  const qs=(src.question_ids||[]).map(qid=>state.questions.find(q=>String(q.id)===String(qid))).filter(Boolean);
+  if(!qs.length){alert('La sessió no té preguntes carregades.');return;}
+  const draft={id:`sess-${Date.now()}`,name:src.name+' (còpia)',type:src.type||'normal',questions:qs.map(q=>({...q}))};
+  sessionsDraft.push(draft);
+  renderSessionsView();
+}
+async function deletePublishedSession(id){
+  if(!confirm('Eliminar aquesta sessió publicada?'))return;
+  state.sessions=state.sessions.filter(s=>s.id!==id);
+  await fetch('/api/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state.sessions)});
+  if(!state.sessions.length)renderGame();else renderSessionList();
+}
 async function toggleSessionLock(id){
   const sess=state.sessions.find(s=>s.id===id);if(!sess)return;
   const newLocked=!sess.locked;
@@ -958,6 +991,8 @@ function sessMoveToSess(si,qi,targetSi){
 
 function renderSessionsView(){
   const sv=document.getElementById('sess-list');if(!sv)return;
+  const importSel=document.getElementById('import-sess-sel');
+  if(importSel)importSel.innerHTML='<option value="">⊕ Des de sessió…</option>'+state.sessions.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
   const statusEl=document.getElementById('sess-status');
   const pubCount=sessionsDraft.length?sessionsDraft.filter(s=>state.sessions.some(ss=>ss.id===s.id)).length:state.sessions.length;
   if(pubCount){statusEl.textContent=`Publicades ${pubCount}${sessionsDraft.length?'/'+sessionsDraft.length:''} sessions`;statusEl.className='sess-status pub';}
