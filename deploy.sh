@@ -6,8 +6,11 @@ BUCKET=unich-data
 REGION=europe-west1
 IMAGE=europe-west1-docker.pkg.dev/$PROJECT/cloud-run-source-deploy/unich:latest
 
-echo "→ Syncing data/ to GCS..."
-gsutil cp data/*.json gs://$BUCKET/
+echo "→ Pulling sessions.json from GCS (preserving web-created sessions)..."
+gsutil cp gs://$BUCKET/sessions.json data/sessions.json 2>/dev/null || echo "  (no sessions.json in bucket yet)"
+
+echo "→ Pushing questions.json to GCS..."
+gsutil cp data/questions.json gs://$BUCKET/questions.json
 
 echo "→ Building image..."
 gcloud builds submit --tag $IMAGE --project=$PROJECT --quiet
