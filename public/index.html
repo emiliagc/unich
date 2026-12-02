@@ -548,6 +548,7 @@ function renderGame(){
   if(_nb){_nb.style.display='';_nb.textContent='Seg →';_nb.onclick=()=>navigate(1);}
   if(_rb){_rb.onclick=()=>toggleReveal();}
   const sp=document.getElementById('sess-panel');if(sp)sp.classList.remove('vis');
+  if(state.sessions.length&&!state.currentSessionId){renderSessionList();return;}
   if(!state.playEnabled&&!state.currentSessionId){document.getElementById('game-top').innerHTML='<span style="font-size:12px;color:var(--fgd)">🔒 Sessió bloquejada</span>';document.getElementById('game-body').innerHTML='<div class="play-lock"><div class="play-lock-icon">🔒</div><p class="play-lock-title">Sessió bloquejada</p><p class="play-lock-sub">La sessió del joc encara no ha começat. Aneu a <strong>+ Afegeix</strong> per preparar preguntes!</p></div>';document.querySelector('.game-footer').style.visibility='hidden';return;}
   document.querySelector('.game-footer').style.visibility='';
   const qs=getGameQs();
