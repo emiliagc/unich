@@ -473,7 +473,7 @@ function showView(v){
   if(v==='session'){if(!sessionsDraft.length)autoSplitSessions();else renderSessionsView();return;}
   if(v==='game'){
     if(state.sessions.length&&!state.currentSessionId){renderSessionList();return;}
-    if(!state.playEnabled){
+    if(!state.playEnabled&&!state.currentSessionId){
       document.getElementById('game-top').innerHTML='<span style="font-size:12px;color:var(--fgd)">🔒 Sessió bloquejada — seguiu afegint preguntes</span>';
       document.getElementById('game-body').innerHTML='<div class="play-lock"><div class="play-lock-icon">🔒</div><p class="play-lock-title">Sessió bloquejada</p><p class="play-lock-sub">La sessió del joc encara no ha começat. Aneu a <strong>+ Afegeix</strong> per preparar preguntes!</p></div>';
       document.querySelector('.game-footer').style.visibility='hidden';
