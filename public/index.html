@@ -470,7 +470,7 @@ function showView(v){
   document.getElementById(v+'-view').classList.add('active');
   ['game','demo','add','session'].forEach((n,i)=>document.querySelectorAll('.nav-tab')[i].classList.toggle('active',n===v));
   if(v==='demo'&&demoReordering){demoReordering=false;const dr=document.getElementById('demo-reorder');if(dr)dr.style.display='none';const dp=document.getElementById('demo-player');if(dp)dp.style.display='';document.getElementById('demo-reorder-toggle').textContent='⇅ Ordre';}
-  if(v==='session'){if(!sessionsDraft.length)autoSplitSessions();else renderSessionsView();return;}
+  if(v==='session'){if(!sessionsDraft.length)loadSessionsDraft();if(!sessionsDraft.length)autoSplitSessions();else renderSessionsView();return;}
   if(v==='game'){
     if(state.sessions.length&&!state.currentSessionId){renderSessionList();return;}
     if(!state.playEnabled&&!state.currentSessionId){
@@ -595,6 +595,8 @@ function buildSessionOrder(){
 }
 
 let sessionsDraft=[];
+function saveSessionsDraft(){try{localStorage.setItem('unich_sessions_draft',JSON.stringify(sessionsDraft.map(s=>({id:s.id,name:s.name,type:s.type||'normal',question_ids:s.questions.map(q=>q.id)}))));}catch(e){}}
+function loadSessionsDraft(){try{const raw=localStorage.getItem('unich_sessions_draft');if(!raw)return;const parsed=JSON.parse(raw);sessionsDraft=parsed.map(s=>({...s,questions:(s.question_ids||[]).map(id=>state.questions.find(q=>String(q.id)===String(id))).filter(Boolean)}));}catch(e){}}
 
 function getGameQs(){
   if(!state.currentSessionId)return state.questions;
@@ -991,6 +993,7 @@ function sessMoveToSess(si,qi,targetSi){
 }
 
 function renderSessionsView(){
+  saveSessionsDraft();
   const sv=document.getElementById('sess-list');if(!sv)return;
   const importSel=document.getElementById('import-sess-sel');
   if(importSel)importSel.innerHTML='<option value="">⊕ Des de sessió…</option>'+state.sessions.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
